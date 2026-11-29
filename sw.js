@@ -1,5 +1,5 @@
 /* 山河武俠演示 service worker：殼層網路優先，Pyodide／字型快取優先。 */
-const VERSION = "20261127-bm3pub";
+const VERSION = "20261129-bm4pub";
 const CACHE_IMMUTABLE = "shanhe-immutable-" + VERSION;
 const CACHE_RUNTIME = "shanhe-runtime-" + VERSION;
 
@@ -19,12 +19,62 @@ const SHELL = [
   "./js/tutorial.js",
   "./js/event.js",
   "./js/world.js",
+  "./js/questlog.js",
   "./js/worldmap.js",
   "./js/pwa.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
 ];
+
+const MAP_PARTS = [
+  "./assets/world/parts/catalog.json",
+  "./assets/world/qinghedu.scene.json",
+  "./assets/world/world.scene.json",
+  "./assets/world/parts/lm_deer_stele.png",
+  "./assets/world/parts/wall_yard.png",
+  "./assets/world/parts/field_ridge.png",
+  "./assets/world/parts/field_plot.png",
+  "./assets/world/parts/lm_qinghedu_hut.png",
+  "./assets/world/parts/bank_curve.png",
+  "./assets/world/parts/lm_kuaidao_gate.png",
+  "./assets/world/parts/lm_wahuang_gate.png",
+  "./assets/world/parts/bamboo_clump.png",
+  "./assets/world/parts/boat_skiff.png",
+  "./assets/world/parts/bridge_stone.png",
+  "./assets/world/parts/bridge_wood.png",
+  "./assets/world/parts/bush.png",
+  "./assets/world/parts/hill_near.png",
+  "./assets/world/parts/house_thatch.png",
+  "./assets/world/parts/house_tile.png",
+  "./assets/world/parts/house_tile_side.png",
+  "./assets/world/parts/lm_fork_stone.png",
+  "./assets/world/parts/lm_jizhen_board.png",
+  "./assets/world/parts/lm_luming_eave.png",
+  "./assets/world/parts/lm_qinghedu_ferry.png",
+  "./assets/world/parts/lm_wang_gate.png",
+  "./assets/world/parts/mist_band.png",
+  "./assets/world/parts/mountain_far.png",
+  "./assets/world/parts/overlay_leaves.png",
+  "./assets/world/parts/overlay_mist.png",
+  "./assets/world/parts/overlay_snow.png",
+  "./assets/world/parts/path_curve.png",
+  "./assets/world/parts/path_dirt.png",
+  "./assets/world/parts/path_fork.png",
+  "./assets/world/parts/path_straight.png",
+  "./assets/world/parts/pier_steps.png",
+  "./assets/world/parts/reed_clump.png",
+  "./assets/world/parts/rock_low.png",
+  "./assets/world/parts/rock_pile.png",
+  "./assets/world/parts/shed_open.png",
+  "./assets/world/parts/stall_shed.png",
+  "./assets/world/parts/stele_plain.png",
+  "./assets/world/parts/tree_leafy.png",
+  "./assets/world/parts/tree_pine.png",
+  "./assets/world/parts/tree_willow.png",
+  "./assets/world/parts/water_bar.png",
+];
+
 
 const IMMUTABLE_PREFIXES = [
   "/vendor/pyodide/",
@@ -97,7 +147,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_RUNTIME);
     await Promise.all(
-      SHELL.map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => null)),
+      SHELL.concat(MAP_PARTS).map((url) => cache.add(new Request(url, { cache: "reload" })).catch(() => null)),
     );
     await self.skipWaiting();
   })());

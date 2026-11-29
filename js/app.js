@@ -917,20 +917,39 @@
       if (!res.ok) throw new Error("區域圖載入失敗：" + path);
       return res.json();
     });
-    // 大地圖第 3 步：大地圖與臘月補丁。只在私人頻道、且 world.graph.json enabled 時才用（見 mountWorld）。
+    // 大地圖第 3 步：大地圖與臘月補丁；第 4 步：年節補丁（overlays[1]，只在私人頻道）。只在 world.graph.json enabled 時才用（見 mountWorld）。
     const loadBig = () => get("world/world.graph.json").then((graph) => {
       if (!graph || graph.enabled !== true) return null;
-      const ov = (graph.overlays || [])[0] || null;
+      const overlays = graph.overlays || [];
       return Promise.all([
         get(graph.copy_src),
-        ov ? get(ov.patch_src) : null,
-        ov ? get(ov.copy_src) : null,
-        ov ? get(ov.quests_src) : null,
-      ]).then(([copy, patch, layueCopy, layueQuests]) => ({ graph, copy, patch, layueCopy, layueQuests }));
+        Promise.all(overlays.map((ov) => Promise.all([get(ov.patch_src), get(ov.copy_src), get(ov.quests_src)])
+          .then(([patch, copy, quests]) => ({ ov, patch, copy, quests })))),
+      ]).then(([copy, layers]) => ({ graph, copy, layers }));
     }).catch(() => null);
+    // 大地圖第 4 步：「心裡的帳」文案（Yuki 定稿；只在私人頻道開）。
+    const loadLog = () => get("world/questlog.copy.json").catch(() => null);
+    const loadScene = (src) => src ? get(src) : Promise.resolve(null);
+    const loadCatalog = () => get("world/parts/catalog.json").catch(() => null);
+    const preloadParts = (catalog) => {
+      if (!catalog || !catalog.parts || typeof Image === "undefined") return Promise.resolve();
+      return Promise.all(Object.keys(catalog.parts).map((id) => new Promise((resolve) => {
+        const meta = catalog.parts[id];
+        const img = new Image();
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+        img.src = "assets/world/parts/" + (meta.file || (id + ".png"));
+      })));
+    };
     return get("world/qinghedu.map.json").then((map) => Promise.all([
-      get(map.copy_src), get(map.quests_src), get(map.encounters_src), loadBig(),
-    ]).then(([copy, quests, encounters, bigmap]) => ({ map, copy, quests, encounters, bigmap })))
+      get(map.copy_src), get(map.quests_src), get(map.encounters_src), loadBig(), loadLog(),
+      loadScene(map.scene_src), loadCatalog(),
+    ]).then(([copy, quests, encounters, bigmap, questlog, scene, catalog]) => {
+      const regionScene = bigmap && bigmap.graph ? loadScene(bigmap.graph.scene_src) : Promise.resolve(null);
+      return regionScene.then((regionSceneData) => preloadParts(catalog).then(() => ({
+        map, copy, quests, encounters, bigmap, questlog, scene, catalog, regionScene: regionSceneData,
+      })));
+    }))
       .catch((error) => {
         console.error(error);
         return null;
@@ -939,18 +958,31 @@
 
   /** 組出區域圖要用的資料；大地圖只在私人頻道開。 */
   function worldData(world, manifest, channel) {
+    const out = worldDataBase(world, manifest, channel);
+    const QL = window.ShanheQuestLog;
+    out.questlog = QL && out.bigmap && QL.enabled(world.questlog, channel, window.location.search) ? world.questlog : null;
+    return out;
+  }
+
+  function worldDataBase(world, manifest, channel) {
     const W = window.ShanheWorld;
     const b = world.bigmap;
     if (!b || !W || !W.featureEnabled(b.graph, channel)) {
-      return { map: world.map, copy: world.copy, quests: world.quests, encounters: world.encounters, manifest, bigmap: null };
+      return { map: world.map, copy: world.copy, quests: world.quests, encounters: world.encounters, manifest, bigmap: null,
+        scene: world.scene || null, catalog: world.catalog || null, regionScene: null };
     }
+    // 第一層（臘月）跟著大地圖開；之後的層（年節）各自看 channels，預設只在私人頻道。
+    const layers = (b.layers || []).filter((l, i) => i === 0 || W.featureEnabled(l.ov, channel));
     return {
       map: world.map,
-      copy: W.mergeCopy(world.copy, b.layueCopy),
-      quests: W.mergeQuests(world.quests, b.layueQuests),
+      copy: layers.reduce((c, l) => W.mergeCopy(c, l.copy), world.copy),
+      quests: layers.reduce((q, l) => W.mergeQuests(q, l.quests), world.quests),
       encounters: world.encounters,
       manifest,
-      bigmap: { graph: b.graph, copy: b.copy, patch: b.patch },
+      bigmap: { graph: b.graph, copy: b.copy, patch: layers[0] ? layers[0].patch : null, patches: layers.map((l) => l.patch) },
+      scene: world.scene || null,
+      catalog: world.catalog || null,
+      regionScene: world.regionScene || null,
     };
   }
 

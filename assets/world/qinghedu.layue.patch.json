@@ -4,9 +4,16 @@
   "area_id": "qinghedu",
   "season": "layue",
   "enabled": true,
-  "note": "臘月補丁（〔正文〕第 16 章）：時節 layue 才併進青禾渡區域圖。沒有玩家字；字在 qinghedu.layue.copy.json。",
+  "note": "臘月補丁（〔正文〕第 16 章）：時節 layue 才併進青禾渡區域圖。沒有玩家字；字在 qinghedu.layue.copy.json。 第 4 步：正月（season zhengyue）沿用本補丁的四戶人家與隱藏動作；正月十二年後頭一趟船那天，老艄公不擋宋二掌櫃。",
   "when": {
-    "season": "layue"
+    "any": [
+      {
+        "season": "layue"
+      },
+      {
+        "season": "zhengyue"
+      }
+    ]
   },
   "always_node_actions": {
     "qh-hut": [
@@ -25,7 +32,14 @@
             },
             {
               "not": {
-                "season": "layue"
+                "any": [
+                  {
+                    "season": "layue"
+                  },
+                  {
+                    "season": "zhengyue"
+                  }
+                ]
               }
             }
           ]
@@ -324,6 +338,22 @@
                 "quest_step": [
                   "q-qh-hemai",
                   "show"
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "quest_step": [
+                      "q-qh-chuyi",
+                      "boat"
+                    ]
+                  },
+                  {
+                    "season": "zhengyue"
+                  },
+                  {
+                    "day_at_least": 12
+                  }
                 ]
               }
             ]

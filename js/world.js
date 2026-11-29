@@ -165,6 +165,11 @@
     return changed;
   }
 
+  /** 大地圖第 4 步：這一步的日子到了沒（沒有 ready_when 就是到了）。沒到＝等日子。 */
+  function stepReady(step, save) {
+    return !step || !step.ready_when || evalCond(step.ready_when, save);
+  }
+
   /** 目前要顯示的任務：第一個進行中的任務與步驟。全部做完回傳 { done: true }。 */
   function currentQuest(save, questDefs) {
     const list = (questDefs && questDefs.quests) || [];
@@ -334,7 +339,11 @@
         if (a.type === "inspect" && !copy.inspects[a.inspect]) push("找不到看一眼：" + a.inspect);
         if ((a.type === "rest") && !copy.scripts[a.script]) push("找不到事件稿：" + a.script);
         if (a.type === "stage" && !stageIds.has(a.stage_id)) push("關卡清單沒有：" + a.stage_id);
-        if (!["talk", "inspect", "stage", "rest", "exit"].includes(a.type)) push("未知動作：" + a.type);
+        if (a.type === "pass" && !(Array.isArray(a.effects) && a.effects.length)) push("跳日子缺效果：" + a.id);
+        if (a.type === "pass") (a.effects || []).forEach((fx) => Object.keys(fx).forEach((k) => {
+          if (!EFFECT_KEYS.includes(k)) push("未知效果：" + k + "（" + a.id + "）");
+        }));
+        if (!["talk", "inspect", "stage", "rest", "exit", "pass"].includes(a.type)) push("未知動作：" + a.type);
         if (a.label && !(copy.ui && copy.ui[a.label])) push("動作缺按鈕字：" + a.id);
       });
       (n.on_arrive || []).forEach((t) => {
@@ -354,6 +363,7 @@
       if (!copy.quests[q.id]) push("任務缺文案：" + q.id);
       q.steps.forEach((s) => {
         conds.push(s.done_when);
+        conds.push(s.ready_when);
         if (s.target_node && !ids.has(s.target_node)) push("任務目標點不存在：" + q.id + "/" + s.id);
         if (!copy.quests[q.id] || !copy.quests[q.id].steps[s.id]) push("任務步驟缺提示：" + q.id + "/" + s.id);
       });
@@ -571,11 +581,88 @@
     return errors;
   }
 
+
+  const SCENE_LAYERS = ["far", "ground", "mid", "near", "season"];
+  const BLOCKED_PART_IDS = [];
+
+  function catalogPart(catalog, id) {
+    return catalog && catalog.parts ? catalog.parts[id] : null;
+  }
+
+  function validatePartPlacement(part, catalog, where) {
+    const errors = [];
+    const prefix = where || "零件";
+    if (!isObj(part) || !part.id) {
+      errors.push(prefix + "缺 id");
+      return errors;
+    }
+    if (BLOCKED_PART_IDS.indexOf(part.id) !== -1) errors.push(prefix + "還在改、不可上場：" + part.id);
+    if (catalog && !catalogPart(catalog, part.id)) errors.push(prefix + "不在已通過目錄：" + part.id);
+    const x = Number(part.x), y = Number(part.y);
+    if (!(x >= 0 && x <= 100) || !(y >= 0 && y <= 100)) errors.push(prefix + "座標要在 0 到 100：" + part.id);
+    if (part.layer && SCENE_LAYERS.indexOf(part.layer) === -1) errors.push(prefix + "層別不對：" + part.id);
+    if (part.scale != null) {
+      const s = Number(part.scale);
+      if (!(s >= 0.5 && s <= 1.5)) errors.push(prefix + "縮放超出範圍：" + part.id);
+    }
+    if (part.flip != null && typeof part.flip !== "boolean") errors.push(prefix + "flip 只能是是或否：" + part.id);
+    return errors;
+  }
+
+  /** 檢查場景檔。沒有場景檔不算錯（維持現在的紙面）。 */
+  function validateScene(scene, catalog) {
+    const errors = [];
+    if (!scene) return errors;
+    if (scene.contract !== "SHANHE_MAP_SCENE_V0_1") return ["場景合約不對"];
+    if (catalog && catalog.contract !== "SHANHE_MAP_PARTS_CATALOG_V0_1") errors.push("零件目錄合約不對");
+    (scene.parts || []).forEach((part, i) => {
+      validatePartPlacement(part, catalog, "場景零件#" + i).forEach((e) => errors.push(e));
+    });
+    Object.values(scene.season_tints || {}).forEach((tint) => {
+      if (tint && tint.overlay) {
+        if (BLOCKED_PART_IDS.indexOf(tint.overlay) !== -1) errors.push("時節疊層還在改、不可上場：" + tint.overlay);
+        if (catalog && !catalogPart(catalog, tint.overlay)) errors.push("時節疊層不在已通過目錄：" + tint.overlay);
+      }
+    });
+    return errors;
+  }
+
+  /**
+   * 把區域補丁的 add_parts／hide_parts 併進場景（回傳新物件，不改原稿）。
+   * hide_parts 可寫零件 id，或單件的 key。only when 補丁 when 成立（與 applyAreaPatch 相同）。
+   */
+  function applyScenePatch(scene, patch, save) {
+    if (!scene) return scene || null;
+    const out = { ...scene, parts: (scene.parts || []).slice(), season_tints: { ...(scene.season_tints || {}) } };
+    if (!patch) return out;
+    if (patch.when && save && !evalCond(patch.when, save)) return out;
+    const hide = new Set(patch.hide_parts || []);
+    if (hide.size) out.parts = out.parts.filter((p) => !hide.has(p.id) && !hide.has(p.key));
+    (patch.add_parts || []).forEach((p) => out.parts.push(p));
+    return out;
+  }
+
+  function validatePatchParts(patch, catalog) {
+    const errors = [];
+    if (!patch) return errors;
+    (patch.add_parts || []).forEach((part, i) => {
+      validatePartPlacement(part, catalog, "補丁零件#" + i).forEach((e) => errors.push(e));
+    });
+    (patch.hide_parts || []).forEach((id) => {
+      if (BLOCKED_PART_IDS.indexOf(id) !== -1) return;
+      if (catalog && !catalogPart(catalog, id) && !(typeof id === "string" && id)) {
+        errors.push("補丁要隱藏的零件不對：" + id);
+      }
+    });
+    return errors;
+  }
+
   const api = {
     evalCond,
     applyEffects,
     progressQuests,
     currentQuest,
+    stepReady,
     startQuest,
     advanceQuest,
     findQuest,
@@ -607,6 +694,12 @@
     pickTarget, pickQuestHint,
     mergeCopy,
     mergeQuests,
+    validateScene,
+    applyScenePatch,
+    validatePatchParts,
+    validatePartPlacement,
+    BLOCKED_PART_IDS,
+    SCENE_LAYERS,
   };
 
   if (typeof module === "object" && module.exports) module.exports = api;

@@ -1312,6 +1312,16 @@ body { min-height: 100dvh; }
   gap: 8px;
 }
 .world-act { min-height: 44px; min-width: 88px; }
+.btn.seal.world-act.is-wide {
+  width: auto;
+  height: auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 1.1rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
 .world-locked-tag {
   display: inline-flex;
   align-items: center;
@@ -1346,3 +1356,140 @@ body { min-height: 100dvh; }
 .world-sheet.is-region .world-node-label { font-size: 0.9rem; }
 
 .world-quest[hidden] { display: none; }
+
+/* 大地圖第 4 步：江湖帖、目標小記號、阿禾的提醒 */
+.world-head { position: relative; }
+.world-log-btn {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  min-width: 44px;
+  min-height: 44px;
+  font-family: var(--font-kai);
+}
+.world-log-btn.has-new::after {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.25rem;
+  border-radius: 50%;
+  background: var(--seal, #8b2a22);
+  vertical-align: super;
+}
+.world-marker {
+  position: absolute;
+  left: 50%;
+  top: -0.2rem;
+  width: 0.7rem;
+  height: 0.95rem;
+  transform: translate(0.55rem, -60%);
+  background: var(--seal, #8b2a22);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  pointer-events: none;
+}
+/* 提醒浮在地圖下緣（抽屜上方），不佔版面：出現、消失時地圖都不跳。 */
+.world-drawer { position: relative; }
+.world-remind {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: calc(100% + 0.9rem);
+  z-index: 5;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  font-family: var(--font-kai);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--paper);
+  text-align: center;
+  background: rgba(20, 24, 26, 0.86);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.world-remind[hidden] { display: none; }
+.world-remind-who { margin-right: 0.4rem; color: var(--lantern); }
+.world-log {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 14, 16, 0.72);
+}
+.world-log[hidden] { display: none; }
+.world-log-paper {
+  width: min(100%, 26rem);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 1rem 1.1rem 0.6rem;
+  background: var(--paper, #e8dcc6);
+  color: var(--ink, #2a2320);
+  border-radius: 4px;
+  font-family: var(--font-kai);
+}
+.world-log-title { margin: 0 0 0.6rem; font-size: 1.2rem; }
+.world-log-body h3 { margin: 0.6rem 0 0.3rem; font-size: 0.85rem; color: var(--seal, #8b2a22); }
+.world-log-item { margin: 0 0 0.75rem; line-height: 1.55; }
+.world-log-item p { margin: 0; }
+.world-log-name strong { font-weight: 400; font-size: 1.02rem; }
+.world-log-item .tag-new { margin-left: 0.4rem; font-size: 0.75rem; color: var(--seal, #8b2a22); }
+.world-log-line { font-size: 0.95rem; }
+.world-log-next { font-size: 0.88rem; color: var(--seal, #8b2a22); }
+.btn.text.world-log-close {
+  display: block;
+  margin: 0.5rem auto 0.2rem;
+  min-width: 7rem;
+  min-height: 44px;
+  padding: 0.4rem 1.2rem;
+  color: var(--paper, #e8dcc6);
+  background: var(--seal, #8b2a22);
+  border: 1px solid var(--seal, #8b2a22);
+  border-radius: 3px;
+  opacity: 1;
+}
+
+/* 大地圖水墨零件：疊在紙面上、路與點之下 */
+.world-parts {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.world-lines { z-index: 1; }
+.world-parts-stack {
+  position: absolute;
+  inset: 0;
+}
+.world-part {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+.world-parts-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.world-parts-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 6;
+  pointer-events: none;
+  user-select: none;
+}
+.world-sheet.is-night .world-parts-stack,
+.world-sheet.is-night .world-parts-overlay {
+  filter: brightness(0.7) saturate(0.88);
+}

@@ -17,10 +17,38 @@
 
   function big() { return data && data.bigmap ? data.bigmap : null; }
 
-  /** 目前的區域圖：有臘月補丁就依存檔併進去。 */
-  function M(save) {
+  /** 時節補丁（臘月、年節……）依序疊上去；舊資料只有 patch 一份。 */
+  function patches() {
     const b = big();
-    return b && b.patch ? W().applyAreaPatch(data.map, b.patch, save || S().load()) : data.map;
+    if (!b) return [];
+    if (Array.isArray(b.patches)) return b.patches.filter(Boolean);
+    return b.patch ? [b.patch] : [];
+  }
+
+  function firstHit(fn) {
+    for (const p of patches()) {
+      const hit = fn(p);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  /** 目前的區域圖：補丁依存檔併進去。 */
+  function M(save) {
+    const s = save || S().load();
+    return patches().reduce((m, p) => W().applyAreaPatch(m, p, s), data.map);
+  }
+
+  function hintKeyFor(save) { return firstHit((p) => W().pickQuestHint(p, save)); }
+  function patchTarget(save) { return firstHit((p) => W().pickTarget(p, save)); }
+
+  /** 這一步在等日子（當天的事做完了，下一步的日子還沒到）：要去阿禾的茅棚。 */
+  function waiting(save, step) { return Boolean(step) && !W().stepReady(step, save); }
+
+  function stepTarget(save, step) {
+    if (!step) return null;
+    if (waiting(save, step)) return data.map.start_node;
+    return step.target_node || patchTarget(save);
   }
 
   function escapeHtml(value) {
@@ -89,7 +117,7 @@
       return cur;
     }
     // 補丁提示（例如臘月還沒去渡口看一眼）：只有一句，不加粗標題。
-    const hintKey = big() ? W().pickQuestHint(big().patch, save) : null;
+    const hintKey = hintKeyFor(save);
     if (hintKey && ui(hintKey)) {
       host.innerHTML = `<span>${escapeHtml(ui(hintKey))}</span>`;
       return cur;
@@ -109,11 +137,11 @@
     if (!el) return;
     let text = "";
     if (save.world.season) {
-      const day = Number(save.world.day || 1);
+      // 有定稿日子字的那天就用那天；沒有就沿用前面最近一個有字的日子，再沒有就只寫時節。
+      const day = Math.max(1, Math.floor(Number(save.world.day || 1)));
       const s = save.world.season;
-      text = day >= 21 && ui("day." + s + ".21") ? ui("day." + s + ".21")
-        : day >= 10 && ui("day." + s + ".10") ? ui("day." + s + ".10")
-          : ui("season." + s);
+      for (let d = day; d >= 1 && !text; d -= 1) text = ui("day." + s + "." + d);
+      if (!text) text = ui("season." + s);
     }
     el.textContent = text;
     el.hidden = !text;
@@ -169,12 +197,68 @@
     W().actionsFor(node, save).forEach((action) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "btn seal world-act";
       btn.textContent = actionLabel(action);
+      // 跳日子這類長按鈕字（例如「天亮了，是正月初一。」）用寬一點的印章鈕，不擠成三行。
+      btn.className = "btn seal world-act" + (btn.textContent.length > 3 ? " is-wide" : "");
       btn.disabled = walking;
       btn.onclick = () => runAction(action);
       actions.appendChild(btn);
     });
+  }
+
+
+  function catalog() { return data && data.catalog ? data.catalog : null; }
+  function areaScene() { return data && data.scene ? data.scene : null; }
+  function regionScene() { return data && data.regionScene ? data.regionScene : null; }
+  function sceneForMode() { return mode === "region" ? regionScene() : areaScene(); }
+  function patchForScene() { return big() && big().patch ? big().patch : null; }
+
+  function escapeAttr(value) { return escapeHtml(value).replace(/`/g, ""); }
+
+  /** 風景層在路與點下面。沒有場景檔就回空字串，維持原本紙面。 */
+  function renderPartsLayer(scene, save, sheet) {
+    const cat = catalog();
+    if (!scene || !cat || !W().applyScenePatch) return "";
+    const resolved = W().applyScenePatch(scene, patchForScene(), save);
+    const ref = Number(resolved.ref_width || cat.ref_width || 800);
+    const sw = sheet.clientWidth || 1;
+    const sh = sheet.clientHeight || 1;
+    const buckets = { far: [], ground: [], mid: [], near: [] };
+    (resolved.parts || []).forEach((part) => {
+      const meta = cat.parts && cat.parts[part.id];
+      if (!meta || meta.kind === "overlay") return;
+      const scale = Number(part.scale != null ? part.scale : 1);
+      const widthPct = (Number(meta.w) / ref) * scale * 100;
+      const x = Number(part.x) + ((Number(part.ox) || 0) / ref) * 100;
+      const y = Number(part.y) + ((Number(part.oy) || 0) * (sw / ref) / sh) * 100;
+      const anchor = meta.anchor || "bottom-center";
+      const ty = anchor === "center" ? "-50%" : "-100%";
+      const flip = part.flip ? " scaleX(-1)" : "";
+      const src = "assets/world/parts/" + (meta.file || (part.id + ".png"));
+      buckets[part.layer] && buckets[part.layer].push(
+        `<img class="world-part" alt="" draggable="false" src="${escapeAttr(src)}" style="left:${x}%;top:${y}%;width:${widthPct}%;transform:translate(-50%,${ty})${flip}">`
+      );
+    });
+    const season = save && save.world ? save.world.season : null;
+    const tint = season && resolved.season_tints ? resolved.season_tints[season] : null;
+    let extras = "";
+    if (tint && tint.tint) {
+      extras += `<div class="world-parts-tint" style="background:${escapeAttr(tint.tint)};opacity:${Number(tint.opacity != null ? tint.opacity : 0.28)}"></div>`;
+    }
+    if (tint && tint.overlay && cat.parts && cat.parts[tint.overlay]) {
+      const file = cat.parts[tint.overlay].file || (tint.overlay + ".png");
+      const src = "assets/world/parts/" + file;
+      let op = Number(tint.overlay_opacity != null ? tint.overlay_opacity : 1);
+      if (!(op > 0)) op = 1;
+      const times = Math.max(1, Math.min(3, Math.ceil(op)));
+      const each = Math.min(1, op / times);
+      for (let i = 0; i < times; i += 1) {
+        extras += `<img class="world-parts-overlay" alt="" draggable="false" src="${escapeAttr(src)}" style="opacity:${each}">`;
+      }
+    }
+    const body = buckets.far.join("") + buckets.ground.join("") + buckets.mid.join("") + buckets.near.join("");
+    if (!body && !extras) return "";
+    return `<div class="world-parts" aria-hidden="true"><div class="world-parts-stack">${body}</div>${extras}</div>`;
   }
 
   function render() {
@@ -184,6 +268,7 @@
     if (!sheet) return;
     renderDay(save);
     renderFoot();
+    renderLogButton(save);
     if (mode === "region") {
       renderRegion(save, sheet);
       return;
@@ -193,16 +278,19 @@
     sheet.classList.remove("is-region");
     const map = M(save);
     const cur = renderQuest(save);
-    const target = (cur && cur.step && cur.step.target_node) || (big() ? W().pickTarget(big().patch, save) : null);
+    const target = (cur && cur.step ? stepTarget(save, cur.step) : null) || patchTarget(save);
     const pos = Object.fromEntries(map.nodes.map((n) => [n.id, n]));
     const lines = map.edges.map((e) => {
       const a = pos[e.a];
       const b = pos[e.b];
       return `<line class="world-edge ${edgeClass(e, save)}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    const river = `<path class="world-river" d="M -4 90 C 16 82, 30 96, 50 89 C 70 82, 82 94, 104 86" vector-effect="non-scaling-stroke"/>`;
+    const scene = areaScene();
+    const hideRiver = Boolean(scene && scene.hide_river);
+    const river = hideRiver ? "" : `<path class="world-river" d="M -4 90 C 16 82, 30 96, 50 89 C 70 82, 82 94, 104 86" vector-effect="non-scaling-stroke"/>`;
     const svg = `<svg class="world-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${river}${lines}</svg>`;
     const here = save.world.node;
+    const markTarget = ql() && target && target !== here ? target : null;
     const nodes = map.nodes.map((n) => {
       const nc = nodeCopy(n.id);
       const cls = ["world-node"];
@@ -212,8 +300,8 @@
       if (n.locked) cls.push("is-locked");
       else if (n.id !== here && !reachInfo(save, n.id).ok) cls.push("is-closed");
       return `<button type="button" class="${cls.join(" ")}" data-id="${escapeHtml(n.id)}" style="left:${n.x}%;top:${n.y}%;"
-        aria-pressed="${n.id === selected ? "true" : "false"}" aria-label="${escapeHtml(nc.label || n.id)}">
-        <span class="world-dot" aria-hidden="true"></span>
+        aria-pressed="${n.id === selected ? "true" : "false"}" aria-label="${escapeHtml((nc.label || n.id) + (n.id === markTarget ? "，" + qlUi("marker.label") : ""))}">
+        <span class="world-dot" aria-hidden="true"></span>${n.id === markTarget ? '<span class="world-marker" aria-hidden="true"></span>' : ""}
         <span class="world-node-label">${escapeHtml(nc.label || "")}</span>
       </button>`;
     }).join("");
@@ -221,7 +309,7 @@
     let token = sheet.querySelector(".world-token");
     const tokenLeft = herePos.x + "%";
     const tokenTop = herePos.y + "%";
-    sheet.innerHTML = svg + nodes;
+    sheet.innerHTML = renderPartsLayer(scene, save, sheet) + svg + nodes;
     token = token || document.createElement("span");
     token.className = "world-token" + (reducedMotion() ? " no-motion" : "");
     token.setAttribute("aria-hidden", "true");
@@ -304,6 +392,7 @@
     walking = false;
     selected = S().load().world.node;
     render();
+    logTick();
   }
 
   function runTrigger(trig) {
@@ -350,6 +439,14 @@
       return;
     }
     if (action.type === "stage") launchStage(action.stage_id);
+    if (action.type === "pass") {
+      // 跳日子（大地圖第 4 步）：只換日子，不開劇情畫面。
+      withSave((s) => { W().applyEffects(s, action.effects, data.quests); });
+      selected = S().load().world.node;
+      render();
+      logTick();
+      runAuto();
+    }
   }
 
   function playScript(script, opts) {
@@ -417,10 +514,9 @@
 
   /** 補丁的自動段（例如合買帖「收齊」）：條件成立就播一次。 */
   function runAuto() {
-    const b = big();
-    if (!b || !b.patch) return false;
+    if (!patches().length) return false;
     const save = S().load();
-    const auto = W().pickAuto(b.patch, save);
+    const auto = firstHit((p) => W().pickAuto(p, save));
     if (!auto) return false;
     withSave((s) => { s.flags["auto." + auto.id] = true; });
     const script = data.copy.scripts[auto.script];
@@ -460,6 +556,7 @@
       return `<line class="world-edge ${cls}" x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" vector-effect="non-scaling-stroke"/>`;
     }).join("");
     const svg = `<svg class="world-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
+    const regionParts = renderPartsLayer(regionScene(), save, sheet);
     if (!selected || !pos[selected]) selected = here;
     const nodes = g.regions.map((r) => {
       const rc = regionCopy(r.id);
@@ -473,7 +570,7 @@
         <span class="world-node-label">${escapeHtml(rc.label || "")}</span>
       </button>`;
     }).join("");
-    sheet.innerHTML = svg + nodes;
+    sheet.innerHTML = regionParts + svg + nodes;
     const token = document.createElement("span");
     token.className = "world-token no-motion";
     token.setAttribute("aria-hidden", "true");
@@ -571,6 +668,129 @@
     if (!save.flags["seen.opening"] && W().evalCond({ quest_step: ["q-qh-night", "go_shed"] }, save)) {
       playScript(data.copy.scripts.opening, { title: data.copy.scripts.opening.title });
     }
+    startLogTimer();
+    logTick();
+  }
+
+  // ---- 心裡的帳（大地圖第 4 步）：任務記錄、目標小記號、阿禾的提醒 ----
+
+  function QL() { return window.ShanheQuestLog; }
+  function ql() { return data && data.questlog && QL() ? data.questlog : null; }
+  function qlUi(key) { const c = ql(); return (c && c.ui && c.ui[key]) || ""; }
+
+  function questHintKey(save) { return hintKeyFor(save); }
+
+  function targetFor(save, questId, step) {
+    const cur = W().currentQuest(save, data.quests);
+    if (step && waiting(save, step)) return data.map.start_node;
+    if (step && step.target_node) return step.target_node;
+    if (cur && cur.quest && cur.quest.id === questId) return patchTarget(save);
+    return null;
+  }
+
+  function logEntries(save) {
+    const hintKey = questHintKey(save);
+    return QL().entries(save, {
+      questDefs: data.quests,
+      copy: data.copy,
+      targetFor,
+      nodeLabel: (id) => nodeCopy(id).label || "",
+      hint: hintKey ? { text: ui(hintKey), target: patchTarget(save) } : null,
+    });
+  }
+
+  function renderLogButton(save) {
+    const btn = $("btn-world-log");
+    if (!btn) return;
+    if (!ql() || mode === "region") { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.textContent = qlUi("log.button");
+    const e = logEntries(save);
+    btn.classList.toggle("has-new", e.active.some((x) => x.isNew));
+  }
+
+  function openLog() {
+    if (!ql()) return;
+    const save = S().load();
+    const e = logEntries(save);
+    const body = $("world-log-body");
+    const item = (x, withNext) => `<div class="world-log-item">`
+      + (x.title ? `<p class="world-log-name"><strong>${escapeHtml(x.title)}</strong>${x.isNew ? `<span class="tag-new">${escapeHtml(qlUi("log.new"))}</span>` : ""}</p>` : "")
+      + ((x.hint || x.line) ? `<p class="world-log-line">${escapeHtml(x.hint || x.line)}${!x.title && x.isNew ? `<span class="tag-new">${escapeHtml(qlUi("log.new"))}</span>` : ""}</p>` : "")
+      + (withNext ? `<p class="world-log-next">${escapeHtml(x.next ? qlUi("log.next") + x.next : qlUi("log.next_any"))}</p>` : "")
+      + "</div>";
+    let html = `<h3>${escapeHtml(qlUi("log.active"))}</h3>`;
+    html += e.active.length ? e.active.map((x) => item(x, true)).join("") : `<div class="world-log-item"><p class="world-log-line">${escapeHtml(qlUi("log.empty"))}</p></div>`;
+    if (e.done.length) html += `<h3>${escapeHtml(qlUi("log.done"))}</h3>` + e.done.slice().reverse().map((x) => item(x, false)).join("");
+    $("world-log-title").textContent = qlUi("log.title");
+    body.innerHTML = html;
+    $("btn-world-log-close").textContent = qlUi("log.close");
+    $("world-log").hidden = false;
+    S().update((s) => { QL().markSeen(s, e.active.map((x) => x.id)); return s; });
+    $("btn-world-log-close").focus();
+  }
+
+  function closeLog() {
+    const el = $("world-log");
+    if (el) el.hidden = true;
+    render();
+    const btn = $("btn-world-log");
+    if (btn && !btn.hidden) btn.focus();
+  }
+
+  function showRemind(text) {
+    const el = $("world-remind");
+    if (!el) return;
+    $("world-remind-who").textContent = qlUi("log.speaker");
+    $("world-remind-text").textContent = text;
+    el.hidden = false;
+    window.clearTimeout(showRemind._t);
+    showRemind._t = window.setTimeout(() => { el.hidden = true; }, 6000);
+  }
+
+  /**
+   * 任務有沒有往前：有就重新起算；沒有而且走夠或停夠了，阿禾說一句。
+   * addMs：計時器每次加的「地圖看得見」的時間（劇情、選項、心裡的帳開著、分頁在背景時不加）。
+   */
+  function logTick(addMs) {
+    if (!ql() || !data) return;
+    let rem = null;
+    S().update((save) => {
+      const key = QL().progressKey(save, data.quests, W().currentQuest, questHintKey(save), (step) => waiting(save, step));
+      if (QL().noteProgress(save, key)) {
+        const el = $("world-remind");
+        if (el) el.hidden = true;
+        return save;
+      }
+      if (addMs) QL().addIdle(save, addMs);
+      rem = QL().dueReminder(save, ql().reminders, ql().timing);
+      return save;
+    });
+    if (rem) showRemind(rem.text);
+    renderLogButton(S().load());
+  }
+
+  function pageVisible() {
+    return typeof document === "undefined" || !document.visibilityState || document.visibilityState === "visible";
+  }
+
+  function worldVisible() {
+    const el = $("world-screen");
+    const ev = $("event-screen");
+    const log = $("world-log");
+    return Boolean(el && !el.hidden && (!ev || ev.hidden) && (!log || log.hidden)) && mode === "area" && !walking && pageVisible();
+  }
+
+  const TICK_MS = 5000;
+  function startLogTimer() {
+    if (startLogTimer._t || !ql()) return;
+    let last = Date.now();
+    startLogTimer._t = window.setInterval(() => {
+      const now = Date.now();
+      const dt = Math.min(TICK_MS, Math.max(0, now - last));
+      last = now;
+      if (worldVisible()) logTick(dt);
+    }, TICK_MS);
   }
 
   function isActive() { return active; }
@@ -585,6 +805,9 @@
   function mount(options) {
     hooks = options.hooks || {};
     data = options.data;
+    if ($("btn-world-log")) $("btn-world-log").onclick = openLog;
+    if ($("btn-world-log-close")) $("btn-world-log-close").onclick = closeLog;
+    if ($("world-log")) $("world-log").addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLog(); });
     const title = $("world-title");
     if (title) title.textContent = data.copy.area_name || "";
     const qk = $("world-quest-k");
@@ -593,23 +816,36 @@
     let checkMap = data.map;
     const b = big();
     if (b) {
-      const errs = W().validateRegionGraph(b.graph).concat(b.patch ? W().validateAreaPatch(data.map, b.patch) : []);
+      let errs = W().validateRegionGraph(b.graph);
+      // 補丁依序併入後一起檢查（用一份假存檔讓各補丁的時節條件都成立）。
+      const fake = { world: { season: "layue", day: 1, time: "morning" }, flags: { "nianjie.on": true }, quests: {}, stages: {}, inventory: {} };
+      patches().forEach((p) => {
+        errs = errs.concat(W().validateAreaPatch(checkMap, p));
+        checkMap = W().applyAreaPatch(checkMap, p, fake);
+        (p.autos || []).forEach((a) => {
+          if (!data.copy.scripts[a.script]) throw new Error("大地圖檔有誤：找不到事件稿 " + a.script);
+        });
+        (p.quest_hints || []).forEach((h) => {
+          if (!data.copy.ui[h.ui]) throw new Error("大地圖檔有誤：找不到提示字 " + h.ui);
+        });
+      });
       if (errs.length) throw new Error("大地圖檔有誤：" + errs[0]);
-      // 臘月補丁併入後一起檢查（用一份假存檔讓時節條件成立）。
-      if (b.patch) checkMap = W().applyAreaPatch(data.map, b.patch, { world: { season: b.patch.season }, flags: {}, quests: {}, stages: {} });
-      (b.patch && b.patch.autos || []).forEach((a) => {
-        if (!data.copy.scripts[a.script]) throw new Error("大地圖檔有誤：找不到事件稿 " + a.script);
-      });
-      (b.patch && b.patch.quest_hints || []).forEach((h) => {
-        if (!data.copy.ui[h.ui]) throw new Error("大地圖檔有誤：找不到提示字 " + h.ui);
-      });
     }
     const errors = W().validateWorld({ ...data, map: checkMap, validateScript });
+    if (data.scene || data.catalog) {
+      W().validateScene(data.scene, data.catalog).forEach((e) => errors.push(e));
+    }
+    if (data.regionScene || data.catalog) {
+      W().validateScene(data.regionScene, data.catalog).forEach((e) => errors.push(e));
+    }
+    if (b && b.patch && data.catalog) {
+      W().validatePatchParts(b.patch, data.catalog).forEach((e) => errors.push(e));
+    }
     if (errors.length) throw new Error("世界檔有誤：" + errors[0]);
   }
 
   function resetMode() { mode = "area"; }
 
   window.ShanheWorldMap = { mount, show, render, back, isActive, deactivate, resetView, walkTo, onTap,
-    toggleRegion, enterRegion, leaveRegion, resetMode, mode: () => mode };
+    toggleRegion, enterRegion, leaveRegion, resetMode, mode: () => mode, openLog, closeLog, logTick };
 })();

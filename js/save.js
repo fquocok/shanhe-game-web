@@ -1,6 +1,6 @@
 (() => {
   const KEY = "shanhe.save.v1";
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const GAME_ID = "shanhe";
 
   // 第 3 期：青禾渡區域圖的預設位置與布袋起始文數（第 15 章結尾她布袋裡三十文，遊戲推估）。
@@ -8,6 +8,10 @@
   // 大地圖第 3 步（存檔 v3）：所在區域、第幾天、時節 id。時節 null 表示第 3 期切片本身（十二年秋）。
   const WORLD_V3_DEFAULTS = { region: "qinghedu", day: 1, season: null };
   const WALLET_START = 30;
+  // 大地圖第 4 步（存檔 v4）：「心裡的帳」的進度（提醒用：鍵、那時的步數、地圖看得見時停了多久）與看過的任務。
+  function emptyLog() {
+    return { progress: { key: null, steps: 0, idle: 0 }, reminded: {}, seen: {} };
+  }
 
   function newExploreSeed() {
     return 100000 + Math.floor(Math.random() * 900000);
@@ -58,6 +62,13 @@
       next.schema_version = 3;
       return next;
     },
+    4: (save) => {
+      // 只補「心裡的帳」欄位；已接過的任務都算看過，免得舊存檔一打開滿帖「新」。
+      const next = { ...save, log: emptyLog() };
+      Object.keys(isObj(save.quests) ? save.quests : {}).forEach((id) => { next.log.seen[id] = true; });
+      next.schema_version = 4;
+      return next;
+    },
   };
 
   function nowIso() {
@@ -82,6 +93,7 @@
       flags: {},
       wallet: { wen: WALLET_START },
       inventory: {},
+      log: emptyLog(),
     };
   }
 
@@ -109,6 +121,21 @@
     }
     if (!isObj(save.quests)) save.quests = {};
     if (!isObj(save.flags)) save.flags = {};
+    if (Number(save.schema_version) >= 4) {
+      const log = isObj(save.log) ? save.log : {};
+      const p = isObj(log.progress) ? log.progress : {};
+      const idle = Number(p.idle);
+      save.log = {
+        ...log,
+        progress: {
+          key: typeof p.key === "string" ? p.key : null,
+          steps: Math.max(0, Math.floor(Number(p.steps) || 0)),
+          idle: Number.isFinite(idle) && idle > 0 ? idle : 0,
+        },
+        reminded: isObj(log.reminded) ? log.reminded : {},
+        seen: isObj(log.seen) ? log.seen : {},
+      };
+    }
     if (!isObj(save.wallet) || !Number.isFinite(Number(save.wallet.wen))) save.wallet = { wen: WALLET_START };
     else save.wallet = { ...save.wallet, wen: Number(save.wallet.wen) };
     return save;
