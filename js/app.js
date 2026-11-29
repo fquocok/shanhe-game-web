@@ -1,6 +1,14 @@
 (() => {
   const worker = new Worker("js/worker.js");
   const $ = (id) => document.getElementById(id);
+  // 製作附註（credits）只在私人頻道顯示；公開站不顯示。空的就藏起來，不留空白。
+  function setCredits(el, text) {
+    if (!el) return;
+    const ver = window.__SHANHE_VERSION__;
+    const t = ver && ver.channel === "public" ? "" : String(text || "");
+    el.textContent = t;
+    el.hidden = !t;
+  }
   const boot = $("boot");
   const app = $("app");
   const fatal = $("fatal");
@@ -476,7 +484,7 @@
     $("title").textContent = state.title || "青禾渡・鏢船夜盜";
     $("meta").textContent = chapterLine();
     $("flavor").textContent = state.flavor || "";
-    $("credits").textContent = state.credits || "";
+    setCredits($("credits"), state.credits);
 
     setUnitChrome($("player-card"), "unit unit-escort");
     syncUnit($("player-card"), state.player, "escort");

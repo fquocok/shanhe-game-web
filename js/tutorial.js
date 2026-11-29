@@ -1,5 +1,13 @@
 (() => {
   function $(id) { return document.getElementById(id); }
+  // 製作附註（credits）只在私人頻道顯示；公開站不顯示。空的就藏起來，不留空白。
+  function setCredits(el, text) {
+    if (!el) return;
+    const ver = window.__SHANHE_VERSION__;
+    const t = ver && ver.channel === "public" ? "" : String(text || "");
+    el.textContent = t;
+    el.hidden = !t;
+  }
 
   let copy = null;
   let node = null;
@@ -48,7 +56,7 @@
       `<p class="tutorial-line" data-id="${escapeHtml(item.id)}">${escapeHtml(item.text)}</p>`
     )).join("");
     const credits = $("tutorial-credits");
-    if (credits) credits.textContent = copy.credits || "";
+    setCredits(credits, copy.credits);
     setEnding(false);
     updateAction();
   }

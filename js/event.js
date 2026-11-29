@@ -2,6 +2,14 @@
   const BANNED = ["\u4e0a\u8f29\u5b50", "\u8d85\u5546", "\u6c89\u6c23", "\u6c89\u606f", "\u771f\u7d93", "\u6253\u9b3c", "\u7b2c241", "\u5927\u7db1"];
 
   function $(id) { return document.getElementById(id); }
+  // 製作附註（credits）只在私人頻道顯示；公開站不顯示。空的就藏起來，不留空白。
+  function setCredits(el, text) {
+    if (!el) return;
+    const ver = window.__SHANHE_VERSION__;
+    const t = ver && ver.channel === "public" ? "" : String(text || "");
+    el.textContent = t;
+    el.hidden = !t;
+  }
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -61,7 +69,7 @@
     });
     const allowed = [
       "真經潮意不用，也不做加持。",
-      "正文「上輩子」一句不用。",
+      "正文「\u4e0a\u8f29\u5b50」一句不用。",
     ];
     let blob = collectText(script);
     allowed.forEach((phrase) => { blob = blob.split(phrase).join(""); });
@@ -442,7 +450,7 @@
       const credits = $("event-credits");
       if (title) title.textContent = hooks.title != null ? hooks.title : (copy.title || (node && node.title) || "");
       if (meta) meta.textContent = hooks.meta != null ? hooks.meta : (copy.location || "");
-      if (credits) credits.textContent = copy.credits || "";
+      setCredits(credits, copy.credits);
       const host = $("event-beats");
       if (host) host.innerHTML = "";
       setEnding(null);
