@@ -252,6 +252,11 @@
     const item = scene();
     if (!item) throw new Error("找不到段落：" + id);
     const type = item.type;
+    // 大地圖第 5 步：段落中途的效果（例如一進這段就給東西、換日子字）。結尾段的效果仍由 onFinished 交給地圖。
+    if (type !== "end" && type !== "ending" && Array.isArray(item.effects) && item.effects.length
+      && typeof hooks.onSceneEffects === "function") {
+      hooks.onSceneEffects(item.effects, id);
+    }
     if (type === "dialogue") {
       appendLines(item.lines, false);
       setPrompt("", false);

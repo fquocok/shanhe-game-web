@@ -1493,3 +1493,14 @@ body { min-height: 100dvh; }
 .world-sheet.is-night .world-parts-overlay {
   filter: brightness(0.7) saturate(0.88);
 }
+/* 大地圖第 5 步：任務下一處在大地圖上時，「大地圖」按鈕旁一個小記號。 */
+#btn-world-bigmap.has-target::after {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.68rem;
+  margin-left: 0.3rem;
+  background: var(--seal, #8b2a22);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  vertical-align: middle;
+}

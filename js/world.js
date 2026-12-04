@@ -522,11 +522,25 @@
     return ((patch && patch.autos) || []).find((a) => !save.flags["auto." + a.id] && evalCond(a.when, save)) || null;
   }
 
-  /** 補丁的「眼下的事」提示（沒有進行中任務時用）：回傳 ui 鍵。 */
+  /**
+   * 補丁的「眼下的事」提示（沒有進行中任務時用）：回傳 ui 鍵。
+   * always_quest_hints 不看補丁的 when（同 always_node_actions；第 5 步「過了一年。」以前就要顯示），每條都要自己帶 when。
+   */
   function pickQuestHint(patch, save) {
+    const always = ((patch && patch.always_quest_hints) || []).find((t) => t.when && evalCond(t.when, save));
+    if (always) return always.ui;
     if (patch && patch.when && !evalCond(patch.when, save)) return null;
     const hit = ((patch && patch.quest_hints) || []).find((t) => evalCond(t.when, save));
     return hit ? hit.ui : null;
+  }
+
+  /** 大地圖第 5 步：補丁的 day_labels（條件成立時左上角只寫這個 ui 鍵，例如「正月」）。不看補丁的 when。 */
+  function dayLabel(patches, save) {
+    for (const p of patches || []) {
+      const hit = ((p && p.day_labels) || []).find((t) => evalCond(t.when, save));
+      if (hit) return hit.ui;
+    }
+    return null;
   }
 
   /** 補丁指定的提示目標點（任務步驟沒有 target_node 時用）。 */
@@ -577,6 +591,95 @@
     (patch.autos || []).forEach((a) => conds.push(a.when));
     (patch.targets || []).forEach((t) => conds.push(t.when));
     (patch.quest_hints || []).forEach((t) => { conds.push(t.when); if (!t.ui) errors.push("補丁提示缺 ui 鍵"); });
+    (patch.always_quest_hints || []).forEach((t) => {
+      conds.push(t.when);
+      if (!t.ui) errors.push("補丁提示缺 ui 鍵");
+      if (!t.when) errors.push("always_quest_hints 每條都要有 when：" + t.ui);
+    });
+    (patch.day_labels || []).forEach((t) => { conds.push(t.when); if (!t.ui) errors.push("補丁日子字缺 ui 鍵"); });
+    conds.forEach((c) => collectCondKeys(c, []).forEach((k) => { if (!COND_KEYS.includes(k)) errors.push("未知條件：" + k); }));
+    return errors;
+  }
+
+
+  // ---- 大地圖第 5 步：補丁的 region 一段（解鎖、單向的路、路上小事、到點劇情、區域按鈕） ----
+
+  function regionBlocks(patches, save) {
+    return (patches || []).filter((p) => p && isObj(p.region) && (!p.when || !save || evalCond(p.when, save))).map((p) => p.region);
+  }
+
+  /** 依存檔把大地圖疊上補丁（回傳新物件，不改原圖）：unlock 條件成立的點解鎖；route_when 併進路的條件。 */
+  function overlayGraph(graph, patches, save) {
+    if (!graph) return graph;
+    const out = { ...graph, regions: (graph.regions || []).map((r) => ({ ...r })), routes: (graph.routes || []).map((r) => ({ ...r })) };
+    regionBlocks(patches, save).forEach((R) => {
+      Object.entries(R.unlock || {}).forEach(([id, cond]) => {
+        const r = out.regions.find((x) => x.id === id);
+        if (r && evalCond(cond, save)) r.locked = false;
+      });
+      Object.entries(R.route_when || {}).forEach(([id, cond]) => {
+        const e = out.routes.find((x) => x.id === id);
+        if (e) e.when = e.when ? { all: [e.when, cond] } : cond;
+      });
+    });
+    return out;
+  }
+
+  /** 區域的第一個條件成立的條目（key：arrive／actions／blurbs）。 */
+  function regionEntries(patches, save, key, regionId) {
+    const out = [];
+    regionBlocks(patches, save).forEach((R) => (R[key] || []).forEach((e) => {
+      if (e.region === regionId && evalCond(e.when, save)) out.push(e);
+    }));
+    return out;
+  }
+
+  function regionArrival(patches, save, regionId) {
+    return regionEntries(patches, save, "arrive", regionId)[0] || null;
+  }
+
+  /** 一段路的設定：effects（走完套上，例如對齊正文的時辰）、event（路上小事，event_when 成立才播）。 */
+  function regionSegment(patches, save, routeId) {
+    for (const R of regionBlocks(patches, save)) {
+      const seg = (R.segments || {})[routeId];
+      if (seg) {
+        const event = seg.event && evalCond(seg.event_when, save) ? seg.event : null;
+        return { effects: seg.effects || [], event };
+      }
+    }
+    return null;
+  }
+
+  /** 檢查補丁的 region 一段：點、路、劇情、按鈕字都要接得上；不准有會開打的東西。 */
+  function validateRegionPatch(graph, patch, copy) {
+    const errors = [];
+    const R = patch && patch.region;
+    if (!R) return errors;
+    const rids = new Set(((graph && graph.regions) || []).map((r) => r.id));
+    const eids = new Set(((graph && graph.routes) || []).map((r) => r.id));
+    const scripts = (copy && copy.scripts) || {};
+    const events = (copy && copy.events) || {};
+    const ui = (copy && copy.ui) || {};
+    const conds = [];
+    Object.entries(R.unlock || {}).forEach(([id, c]) => { if (!rids.has(id)) errors.push("解鎖的大地圖點不存在：" + id); conds.push(c); });
+    Object.entries(R.route_when || {}).forEach(([id, c]) => { if (!eids.has(id)) errors.push("大地圖路不存在：" + id); conds.push(c); });
+    Object.entries(R.segments || {}).forEach(([id, seg]) => {
+      if (!eids.has(id)) errors.push("大地圖路不存在：" + id);
+      if (seg.event && !events[seg.event]) errors.push("找不到路上小事：" + seg.event);
+      if (seg.battle || seg.stage_id) errors.push("第 5 步的路上不開打：" + id);
+      (seg.effects || []).forEach((fx) => Object.keys(fx).forEach((k) => {
+        if (!EFFECT_KEYS.includes(k) || k === "battle") errors.push("路的效果不對：" + k + "（" + id + "）");
+      }));
+      conds.push(seg.event_when);
+    });
+    ["arrive", "actions", "blurbs"].forEach((k) => (R[k] || []).forEach((e) => {
+      if (!rids.has(e.region)) errors.push("大地圖點不存在：" + e.region);
+      if (e.script && !scripts[e.script]) errors.push("找不到事件稿：" + e.script);
+      if (e.label && !ui[e.label]) errors.push("動作缺按鈕字：" + (e.id || e.label));
+      if (e.ui && !ui[e.ui]) errors.push("找不到短注字：" + e.ui);
+      if (e.battle || e.stage_id || e.type === "stage") errors.push("第 5 步不開打：" + (e.id || e.region));
+      conds.push(e.when);
+    }));
     conds.forEach((c) => collectCondKeys(c, []).forEach((k) => { if (!COND_KEYS.includes(k)) errors.push("未知條件：" + k); }));
     return errors;
   }
@@ -688,6 +791,12 @@
     travelCost,
     applyTravel,
     validateRegionGraph,
+    overlayGraph,
+    regionArrival,
+    dayLabel,
+    regionEntries,
+    regionSegment,
+    validateRegionPatch,
     applyAreaPatch,
     validateAreaPatch,
     pickAuto,

@@ -1,0 +1,492 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_AREA_PATCH_V0_1",
+  "area_id": "qinghedu",
+  "season": "step5",
+  "enabled": true,
+  "note": "大地圖第 5 步「離開青禾渡」（〔正文〕第 39–41 章；Yuki 劇情稿場 4）。只在私人頻道開（world.graph.json overlays[2].channels）。元宵的燈謎做完（dengmi.done）後茅棚出現跳日子按鈕，播完灶邊那段才有旗標 s5.on，本補丁的其餘部分才併入。region 一段是大地圖：解鎖、單向的路（走過就關）、路上小事、到點劇情、集鎮過夜。不打：沒有 battle、沒有 enterBattle。文案（Yuki 定稿）在 step5.leave.copy.json。 路程：每段路照 applyTravel 推半日，再套 segments.effects 對齊正文（分岔與石碑還是白天、傍晚到集鎮、次日辰時到快刀門；遊戲推估）。 arrive 的 label：到點劇情沒播完就按了「回地圖」時，大地圖下方會多一顆按鈕可以再播。 day_labels：按「過了一年。」到灶邊那一段播完之間，左上角只寫「正月」（Yuki 定稿已決第 2 條）。 always_quest_hints（Yuki 補 2026-11-30）：元宵的燈謎做完到灶邊那段播完之間的「眼下的事」，不看補丁的 when；人在茅棚（按鈕已出現）先寫「過了一年了。」，其餘寫等日子那句；targets 指回茅棚。",
+  "when": {
+    "flag": "s5.on"
+  },
+  "always_node_actions": {
+    "qh-hut": [
+      {
+        "id": "skip-year",
+        "type": "rest",
+        "script": "s5-year",
+        "label": "skip.year",
+        "when": {
+          "all": [
+            {
+              "flag": "dengmi.done"
+            },
+            {
+              "not": {
+                "flag": "s5.on"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "add_nodes": [],
+  "add_edges": [],
+  "hide_actions": [],
+  "node_actions": {
+    "qh-hut": [
+      {
+        "id": "skip-chun6",
+        "type": "pass",
+        "label": "skip.chun6",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "food"
+              ]
+            },
+            {
+              "not": {
+                "season": "chun"
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_season": "chun"
+          },
+          {
+            "set_day": 6
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-chun7",
+        "type": "pass",
+        "label": "skip.chun7",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "farewell"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "chun"
+                  },
+                  {
+                    "day_at_least": 7
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_season": "chun"
+          },
+          {
+            "set_day": 7
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      }
+    ],
+    "qh-zhou": [
+      {
+        "id": "beat-s5-letter",
+        "type": "rest",
+        "script": "s5-letter",
+        "label": "talk",
+        "when": {
+          "quest_step": [
+            "q-s5-road",
+            "letter"
+          ]
+        }
+      }
+    ],
+    "qh-shop": [
+      {
+        "id": "beat-s5-food",
+        "type": "rest",
+        "script": "s5-food",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "food"
+              ]
+            },
+            {
+              "season": "chun"
+            },
+            {
+              "day_at_least": 6
+            }
+          ]
+        }
+      }
+    ],
+    "qh-liu": [
+      {
+        "id": "beat-s5-farewell",
+        "type": "rest",
+        "script": "s5-farewell",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "farewell"
+              ]
+            },
+            {
+              "season": "chun"
+            },
+            {
+              "day_at_least": 7
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "node_on_arrive": {
+    "qh-zhou": [
+      {
+        "when": {
+          "quest_step": [
+            "q-s5-road",
+            "letter"
+          ]
+        },
+        "script": "s5-letter"
+      }
+    ],
+    "qh-shop": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "food"
+              ]
+            },
+            {
+              "season": "chun"
+            },
+            {
+              "day_at_least": 6
+            }
+          ]
+        },
+        "script": "s5-food"
+      }
+    ],
+    "qh-liu": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-s5-road",
+                "farewell"
+              ]
+            },
+            {
+              "season": "chun"
+            },
+            {
+              "day_at_least": 7
+            }
+          ]
+        },
+        "script": "s5-farewell"
+      }
+    ]
+  },
+  "autos": [],
+  "targets": [
+    {
+      "when": {
+        "all": [
+          {
+            "flag": "dengmi.done"
+          },
+          {
+            "not": {
+              "flag": "s5.on"
+            }
+          }
+        ]
+      },
+      "node": "qh-hut"
+    }
+  ],
+  "quest_hints": [],
+  "region": {
+    "unlock": {
+      "r-fork": {
+        "flag": "s5.depart"
+      },
+      "r-stele": {
+        "flag": "s5.fork"
+      },
+      "r-jizhen": {
+        "flag": "s5.stele"
+      },
+      "r-kuaidao": {
+        "flag": "s5.jizhen"
+      }
+    },
+    "route_when": {
+      "rt-qh-fork": {
+        "all": [
+          {
+            "flag": "s5.depart"
+          },
+          {
+            "not": {
+              "flag": "s5.fork"
+            }
+          }
+        ]
+      },
+      "rt-fork-stele": {
+        "all": [
+          {
+            "flag": "s5.fork"
+          },
+          {
+            "not": {
+              "flag": "s5.stele"
+            }
+          }
+        ]
+      },
+      "rt-stele-jizhen": {
+        "all": [
+          {
+            "flag": "s5.stele"
+          },
+          {
+            "not": {
+              "flag": "s5.jizhen"
+            }
+          }
+        ]
+      },
+      "rt-jizhen-kuaidao": {
+        "all": [
+          {
+            "flag": "s5.night"
+          },
+          {
+            "not": {
+              "flag": "s5.gate"
+            }
+          }
+        ]
+      }
+    },
+    "segments": {
+      "rt-qh-fork": {
+        "effects": [
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      "rt-fork-stele": {
+        "effects": [
+          {
+            "set_time": "morning"
+          }
+        ],
+        "event": "s5-river",
+        "event_when": {
+          "not": {
+            "flag": "s5.river"
+          }
+        }
+      },
+      "rt-jizhen-kuaidao": {
+        "effects": [
+          {
+            "set_time": "morning"
+          }
+        ]
+      }
+    },
+    "arrive": [
+      {
+        "region": "r-fork",
+        "when": {
+          "all": [
+            {
+              "flag": "s5.depart"
+            },
+            {
+              "not": {
+                "flag": "s5.fork"
+              }
+            }
+          ]
+        },
+        "script": "s5-fork",
+        "label": "talk"
+      },
+      {
+        "region": "r-stele",
+        "when": {
+          "all": [
+            {
+              "flag": "s5.fork"
+            },
+            {
+              "not": {
+                "flag": "s5.stele"
+              }
+            }
+          ]
+        },
+        "script": "s5-stele",
+        "label": "inspect"
+      },
+      {
+        "region": "r-jizhen",
+        "when": {
+          "all": [
+            {
+              "flag": "s5.stele"
+            },
+            {
+              "not": {
+                "flag": "s5.jizhen"
+              }
+            }
+          ]
+        },
+        "script": "s5-jizhen",
+        "label": "talk"
+      },
+      {
+        "region": "r-kuaidao",
+        "when": {
+          "all": [
+            {
+              "flag": "s5.night"
+            },
+            {
+              "not": {
+                "flag": "s5.gate"
+              }
+            }
+          ]
+        },
+        "script": "s5-gate",
+        "label": "talk"
+      }
+    ],
+    "actions": [
+      {
+        "id": "s5-overnight",
+        "region": "r-jizhen",
+        "type": "rest",
+        "label": "s5.overnight",
+        "script": "s5-night",
+        "when": {
+          "all": [
+            {
+              "flag": "s5.jizhen"
+            },
+            {
+              "not": {
+                "flag": "s5.night"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "blurbs": [
+      {
+        "region": "r-kuaidao",
+        "when": {
+          "flag": "s5.done"
+        },
+        "ui": "s5.kuaidao_done"
+      }
+    ]
+  },
+  "day_labels": [
+    {
+      "when": {
+        "all": [
+          {
+            "flag": "s5.year"
+          },
+          {
+            "not": {
+              "flag": "s5.on"
+            }
+          }
+        ]
+      },
+      "ui": "day.zhengyue"
+    }
+  ],
+  "always_quest_hints": [
+    {
+      "when": {
+        "all": [
+          {
+            "flag": "dengmi.done"
+          },
+          {
+            "not": {
+              "flag": "s5.on"
+            }
+          },
+          {
+            "at_node": "qh-hut"
+          }
+        ]
+      },
+      "ui": "s5.hint_year"
+    },
+    {
+      "when": {
+        "all": [
+          {
+            "flag": "dengmi.done"
+          },
+          {
+            "not": {
+              "flag": "s5.on"
+            }
+          }
+        ]
+      },
+      "ui": "s5.hint_wait"
+    }
+  ]
+}

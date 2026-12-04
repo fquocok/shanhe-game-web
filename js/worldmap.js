@@ -14,6 +14,7 @@
   let pendingArrival = null;
   let active = false;
   let mode = "area"; // area：區域圖；region：大地圖（第 3 步，只在私人頻道開）
+  let pendingRegion = false; // 第 5 步：路上小事播完，接著播到點的劇情
 
   function big() { return data && data.bigmap ? data.bigmap : null; }
 
@@ -31,6 +32,27 @@
       if (hit) return hit;
     }
     return null;
+  }
+
+  /** 大地圖疊上補丁（第 5 步：依旗標解鎖、單向的路）。 */
+  function G(save) {
+    const b = big();
+    return b ? W().overlayGraph(b.graph, patches(), save || S().load()) : null;
+  }
+
+  /** 目前所在的大地圖點有沒有區域圖（青禾渡有；第 5 步路上的點沒有，只在大地圖上）。 */
+  function regionHasArea(save) {
+    const b = big();
+    if (!b) return true;
+    const s = save || S().load();
+    const r = (b.graph.regions || []).find((x) => (x.area || x.id) === s.world.region);
+    return !r || Boolean(r.area);
+  }
+
+  /** 第 5 步：人在路上（所在的大地圖點沒有區域圖）。 */
+  function onRoad(save) {
+    // 沒有第 5 步補丁（公開頻道）時不算在路上：退回青禾渡區域圖，不把人困在大地圖。
+    return patches().some((p) => p && p.region) && !regionHasArea(save);
   }
 
   /** 目前的區域圖：補丁依存檔併進去。 */
@@ -135,6 +157,15 @@
   function renderDay(save) {
     const el = $("world-day");
     if (!el) return;
+    const text = dayText(save);
+    el.textContent = text;
+    el.hidden = !text;
+  }
+
+  function dayText(save) {
+    // 大地圖第 5 步：補丁可以在某段時間只寫時節（例如「過了一年。」後、灶邊那一段播完前只寫「正月」）。
+    const over = W().dayLabel(patches(), save);
+    if (over && ui(over)) return ui(over);
     let text = "";
     if (save.world.season) {
       // 有定稿日子字的那天就用那天；沒有就沿用前面最近一個有字的日子，再沒有就只寫時節。
@@ -143,16 +174,19 @@
       for (let d = day; d >= 1 && !text; d -= 1) text = ui("day." + s + "." + d);
       if (!text) text = ui("season." + s);
     }
-    el.textContent = text;
-    el.hidden = !text;
+    return text;
   }
 
-  function renderFoot() {
+  function renderFoot(save) {
     const btn = $("btn-world-bigmap");
     const b = big();
     if (!btn) return;
-    btn.hidden = !b;
+    // 第 5 步走在路上（所在的點沒有區域圖）：沒有「回青禾渡」。
+    btn.hidden = !b || onRoad(save);
     if (b) btn.textContent = mode === "region" ? b.copy.ui.back_area : b.copy.ui.bigmap;
+    // 任務下一處在大地圖上：在「大地圖」按鈕上做記號（心裡的帳開著時）。
+    const cur = b && ql() && mode === "area" ? W().currentQuest(save, data.quests) : null;
+    btn.classList.toggle("has-target", Boolean(cur && cur.step && cur.step.target_region && !waiting(save, cur.step)));
   }
 
   function actionLabel(action) {
@@ -267,7 +301,7 @@
     const sheet = $("world-sheet");
     if (!sheet) return;
     renderDay(save);
-    renderFoot();
+    renderFoot(save);
     renderLogButton(save);
     if (mode === "region") {
       renderRegion(save, sheet);
@@ -454,15 +488,27 @@
     if (!script) return;
     active = true;
     hooks.showScreen("event");
+    // 第 5 步的劇情（script.show_day）：右上角寫當天日子，段落中途換日子時跟著換。
+    const showDay = !o.meta && script.show_day === true;
+    const syncDay = () => {
+      if (!showDay) return;
+      const el = $("event-meta");
+      if (el) el.textContent = dayText(S().load());
+    };
     window.ShanheEvent.start({
       script,
       title: o.title || "",
-      meta: o.meta || "",
+      meta: showDay ? dayText(S().load()) : (o.meta || ""),
+      onSceneEffects: (effects) => {
+        withSave((save) => { W().applyEffects(save, effects, data.quests); });
+        syncDay();
+      },
       onFinished: (payload) => {
         const { out: battle } = withSave((save) => {
           if (o.talkId) save.flags["talked." + o.talkId] = true;
           return W().applyEffects(save, payload.effects, data.quests).battle;
         });
+        syncDay();
         if (battle) {
           launchStage(battle);
           return;
@@ -496,6 +542,11 @@
   }
 
   function back() {
+    if (pendingRegion) {
+      pendingRegion = false;
+      runRegionArrival();
+      return;
+    }
     show();
     if (pendingArrival) {
       const id = pendingArrival;
@@ -539,9 +590,14 @@
     return id === currentRegion(save) || Boolean(save.flags["visited." + id]);
   }
 
+  function regionTarget(save) {
+    const cur = W().currentQuest(save, data.quests);
+    return cur && cur.step && cur.step.target_region && !waiting(save, cur.step) ? cur.step.target_region : null;
+  }
+
   function renderRegion(save, sheet) {
     const b = big();
-    const g = b.graph;
+    const g = G(save);
     const title = $("world-title");
     if (title) title.textContent = b.copy.ui.bigmap;
     renderQuest(save);
@@ -558,15 +614,18 @@
     const svg = `<svg class="world-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
     const regionParts = renderPartsLayer(regionScene(), save, sheet);
     if (!selected || !pos[selected]) selected = here;
+    const target = ql() ? regionTarget(save) : null;
     const nodes = g.regions.map((r) => {
       const rc = regionCopy(r.id);
       const cls = ["world-node"];
+      const mark = target && r.id === target && r.id !== here;
       if (r.id === here) cls.push("is-here");
       if (r.id === selected) cls.push("is-selected");
+      if (mark) cls.push("is-target");
       if (r.locked) cls.push("is-locked");
       return `<button type="button" class="${cls.join(" ")}" data-id="${escapeHtml(r.id)}" style="left:${r.x}%;top:${r.y}%;"
-        aria-pressed="${r.id === selected ? "true" : "false"}" aria-label="${escapeHtml(rc.label || r.id)}">
-        <span class="world-dot" aria-hidden="true"></span>
+        aria-pressed="${r.id === selected ? "true" : "false"}" aria-label="${escapeHtml((rc.label || r.id) + (mark ? "，" + qlUi("marker.label") : ""))}">
+        <span class="world-dot" aria-hidden="true"></span>${mark ? '<span class="world-marker" aria-hidden="true"></span>' : ""}
         <span class="world-node-label">${escapeHtml(rc.label || "")}</span>
       </button>`;
     }).join("");
@@ -586,18 +645,21 @@
 
   function renderRegionDrawer(save) {
     const b = big();
+    const g = G(save);
     const id = selected;
-    const r = W().nodeById({ nodes: b.graph.regions }, id);
+    const r = W().nodeById({ nodes: g.regions }, id);
     const rc = regionCopy(id);
     const name = $("world-node-name");
     const blurb = $("world-node-blurb");
     const actions = $("world-actions");
     if (name) name.textContent = rc.label || "";
     let text = "";
+    const extra = id === currentRegion(save) ? W().regionEntries(patches(), save, "blurbs", id)[0] : null;
     if (r && r.locked) text = b.copy.ui.locked_text;
+    else if (extra && ui(extra.ui)) text = ui(extra.ui);
     else if (regionVisited(save, id)) text = rc.note || "";
     else {
-      const res = W().regionPath(b.graph, save, currentRegion(save), id);
+      const res = W().regionPath(g, save, currentRegion(save), id);
       if (res.ok) text = res.half_days >= 2 ? b.copy.ui.one_day : b.copy.ui.half_day;
     }
     if (blurb) blurb.textContent = text;
@@ -611,6 +673,24 @@
       actions.appendChild(tag);
       return;
     }
+    if (id === currentRegion(save) && onRoad(save)) {
+      // 第 5 步路上的點：只有補丁給的按鈕（例如集鎮「屋簷下蹲一夜」）；到點劇情沒播完，也留一顆按鈕再播。
+      const pending = W().regionArrival(patches(), save, id);
+      const list = (pending && pending.label ? [pending] : []).concat(W().regionEntries(patches(), save, "actions", id));
+      list.forEach((a) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = ui(a.label);
+        btn.className = "btn seal world-act" + (btn.textContent.length > 3 ? " is-wide" : "");
+        btn.disabled = walking;
+        btn.onclick = () => {
+          const script = data.copy.scripts[a.script];
+          if (script) playScript(script, { title: script.title });
+        };
+        actions.appendChild(btn);
+      });
+      return;
+    }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn seal world-act";
@@ -619,9 +699,60 @@
       btn.onclick = () => leaveRegion();
     } else {
       btn.textContent = b.copy.ui.walk;
-      btn.disabled = !W().regionPath(b.graph, save, currentRegion(save), id).ok;
+      btn.disabled = walking || !W().regionPath(g, save, currentRegion(save), id).ok;
+      btn.onclick = () => travelRegion(id);
     }
     actions.appendChild(btn);
+  }
+
+  /**
+   * 第 5 步：在大地圖上走一段路（一次只走到下一個點，半日一段照播）。
+   * 走完套路的 effects（對齊正文時辰），有路上小事先播，再播到點的劇情。不開打。
+   */
+  async function travelRegion(id) {
+    if (walking || !big()) return;
+    const save0 = S().load();
+    const g = G(save0);
+    const res = W().regionPath(g, save0, currentRegion(save0), id);
+    if (!res.ok) {
+      const r = W().nodeById({ nodes: g.regions }, id);
+      toast(r && r.locked ? big().copy.ui.locked_text : "");
+      return;
+    }
+    const edge = res.edges[0];
+    const dest = res.path[0];
+    const seg = W().regionSegment(patches(), save0, edge.id);
+    walking = true;
+    toast("");
+    withSave((s) => {
+      W().applyTravel(s, g, { ok: true, path: [dest], edges: [edge], half_days: Math.max(1, Number(edge.half_days) || 1) });
+      if (seg && seg.effects.length) W().applyEffects(s, seg.effects, data.quests);
+      s.flags["visited." + dest] = true;
+      return null;
+    });
+    selected = dest;
+    render();
+    if (!reducedMotion()) await sleep(420);
+    walking = false;
+    if (seg && seg.event && data.copy.events[seg.event]) {
+      pendingRegion = true;
+      const script = data.copy.events[seg.event];
+      playScript(script, { title: script.title, meta: ui("encounter") });
+      return;
+    }
+    runRegionArrival();
+  }
+
+  function runRegionArrival() {
+    const save = S().load();
+    const trig = W().regionArrival(patches(), save, currentRegion(save));
+    const script = trig && trig.script ? data.copy.scripts[trig.script] : null;
+    if (script) {
+      playScript(script, { title: script.title });
+      return;
+    }
+    show();
+    logTick();
   }
 
   function onRegionTap(id) {
@@ -634,6 +765,7 @@
       return;
     }
     if (id === currentRegion(save)) leaveRegion();
+    else travelRegion(id);
   }
 
   function enterRegion() {
@@ -645,6 +777,7 @@
   }
 
   function leaveRegion() {
+    if (onRoad()) return;
     mode = "area";
     withSave((s) => { s.flags["bigmap.back"] = true; });
     selected = S().load().world.node;
@@ -662,8 +795,10 @@
     hooks.showScreen("world");
     if (hooks.setHash) hooks.setHash("world");
     const save = withSave(() => null).save;
-    if (!selected) selected = save.world.node;
     mode = mode === "region" && big() ? "region" : "area";
+    // 第 5 步走在路上：所在的點沒有區域圖，只看大地圖。
+    if (big() && onRoad(save)) mode = "region";
+    if (!selected) selected = mode === "region" ? null : save.world.node;
     render();
     if (!save.flags["seen.opening"] && W().evalCond({ quest_step: ["q-qh-night", "go_shed"] }, save)) {
       playScript(data.copy.scripts.opening, { title: data.copy.scripts.opening.title });
@@ -684,6 +819,7 @@
     const cur = W().currentQuest(save, data.quests);
     if (step && waiting(save, step)) return data.map.start_node;
     if (step && step.target_node) return step.target_node;
+    if (step && step.target_region) return step.target_region;
     if (cur && cur.quest && cur.quest.id === questId) return patchTarget(save);
     return null;
   }
@@ -694,7 +830,7 @@
       questDefs: data.quests,
       copy: data.copy,
       targetFor,
-      nodeLabel: (id) => nodeCopy(id).label || "",
+      nodeLabel: (id) => nodeCopy(id).label || (big() ? regionCopy(id).label || "" : ""),
       hint: hintKey ? { text: ui(hintKey), target: patchTarget(save) } : null,
     });
   }
@@ -702,7 +838,7 @@
   function renderLogButton(save) {
     const btn = $("btn-world-log");
     if (!btn) return;
-    if (!ql() || mode === "region") { btn.hidden = true; return; }
+    if (!ql() || (mode === "region" && !onRoad(save))) { btn.hidden = true; return; }
     btn.hidden = false;
     btn.textContent = qlUi("log.button");
     const e = logEntries(save);
@@ -778,7 +914,7 @@
     const el = $("world-screen");
     const ev = $("event-screen");
     const log = $("world-log");
-    return Boolean(el && !el.hidden && (!ev || ev.hidden) && (!log || log.hidden)) && mode === "area" && !walking && pageVisible();
+    return Boolean(el && !el.hidden && (!ev || ev.hidden) && (!log || log.hidden)) && (mode === "area" || onRoad()) && !walking && pageVisible();
   }
 
   const TICK_MS = 5000;
@@ -818,17 +954,25 @@
     if (b) {
       let errs = W().validateRegionGraph(b.graph);
       // 補丁依序併入後一起檢查（用一份假存檔讓各補丁的時節條件都成立）。
-      const fake = { world: { season: "layue", day: 1, time: "morning" }, flags: { "nianjie.on": true }, quests: {}, stages: {}, inventory: {} };
+      const fake = { world: { season: "layue", day: 1, time: "morning" }, flags: { "nianjie.on": true, "s5.on": true }, quests: {}, stages: {}, inventory: {} };
       patches().forEach((p) => {
         errs = errs.concat(W().validateAreaPatch(checkMap, p));
         checkMap = W().applyAreaPatch(checkMap, p, fake);
         (p.autos || []).forEach((a) => {
           if (!data.copy.scripts[a.script]) throw new Error("大地圖檔有誤：找不到事件稿 " + a.script);
         });
-        (p.quest_hints || []).forEach((h) => {
+        (p.day_labels || []).forEach((h) => {
+          if (!data.copy.ui[h.ui]) throw new Error("大地圖檔有誤：找不到日子字 " + h.ui);
+        });
+        (p.quest_hints || []).concat(p.always_quest_hints || []).forEach((h) => {
           if (!data.copy.ui[h.ui]) throw new Error("大地圖檔有誤：找不到提示字 " + h.ui);
         });
       });
+      patches().forEach((p) => { errs = errs.concat(W().validateRegionPatch(b.graph, p, data.copy)); });
+      const rids = new Set((b.graph.regions || []).map((r) => r.id));
+      ((data.quests && data.quests.quests) || []).forEach((q) => q.steps.forEach((st) => {
+        if (st.target_region && !rids.has(st.target_region)) errs.push("任務目標大地圖點不存在：" + q.id + "/" + st.id);
+      }));
       if (errs.length) throw new Error("大地圖檔有誤：" + errs[0]);
     }
     const errors = W().validateWorld({ ...data, map: checkMap, validateScript });

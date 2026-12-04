@@ -1,0 +1,654 @@
+{
+  "schema": "SHANHE_WORLD_COPY_OVERLAY_V0_1",
+  "area_id": "qinghedu",
+  "season": "step5",
+  "chapter_scope": "1-240",
+  "draft": false,
+  "note": "第 5 步「離開青禾渡」。Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）；只開私人頻道。文字自定稿逐字擷取；來源標記只放 note，不上畫面。",
+  "ui": {
+    "day.zhengyue": "正月",
+    "day.zhengyue.18": "正月十八",
+    "day.chun.6": "二月初六",
+    "day.chun.7": "二月初七",
+    "day.chun.8": "二月初八",
+    "day.chun.9": "二月初九",
+    "skip.year": "過了一年。",
+    "skip.chun6": "到了二月初六。",
+    "skip.chun7": "到了二月初七。",
+    "s5.overnight": "屋簷下蹲一夜",
+    "s5.kuaidao_done": "門房過了。外院還在裡頭。",
+    "s5.hint_wait": "今天的事辦完了。回茅棚，過一天再說。",
+    "s5.hint_year": "過了一年了。"
+  },
+  "nodes": {},
+  "inspects": {},
+  "scripts": {
+    "s5-year": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-year",
+      "title": "灶邊",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "dialogue",
+          "lines": [
+            {
+              "text": "正月十五近了，燈還沒掛，她先在灶邊開口。"
+            },
+            {
+              "text": "「大娘，開春我想去天鹿山腳。快刀門……做雜役，記記帳。近的，一兩日路。」"
+            },
+            {
+              "text": "大娘的手在碗邊停住。"
+            },
+            {
+              "text": "灶裡柴「啪」一聲。"
+            },
+            {
+              "text": "「多遠？」大娘問。"
+            },
+            {
+              "text": "「石頭說，一日半到兩日。」"
+            },
+            {
+              "text": "「吃得飽嗎？」"
+            },
+            {
+              "text": "「門裡一頓能吃三碗的人很多。」阿禾老實說，又改口，「我是說，廚下有飯。」"
+            }
+          ],
+          "advance": "等大娘說話",
+          "next": "b",
+          "effects": [
+            {
+              "set_flag": "s5.year"
+            },
+            {
+              "set_season": "zhengyue"
+            }
+          ]
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "大娘沉默很久。"
+            },
+            {
+              "text": "「你長高了。」她忽然說，答非所問，「袖子，開春……也許能再放半折。你走之前，我替你放。」"
+            },
+            {
+              "text": "阿禾鼻子一酸：「那是答應了？」"
+            },
+            {
+              "text": "「我能不答應嗎？」大娘嘆道，「你一個小東西，心已經跑到山外了。攔著，你晚上會踢被子。」"
+            },
+            {
+              "text": "她頓了頓，又道：「周老爺若肯寫兩個字，你帶著。不是賣身契，是——別人問起來，有個來處。」"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.on"
+            },
+            {
+              "set_season": "zhengyue"
+            },
+            {
+              "set_day": 18
+            },
+            {
+              "set_time": "morning"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-letter": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-letter",
+      "title": "周家偏門",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "dialogue",
+          "lines": [
+            {
+              "text": "正月十八，她鼓起勇氣走偏門。"
+            },
+            {
+              "text": "周老爺聽完，圓臉皺成一團，又鬆開。何管事在旁聽得直吸氣。"
+            },
+            {
+              "text": "「快刀門……」周老爺喃喃，「鐵打的地方，不打人？」"
+            },
+            {
+              "text": "「打鐵，不打記帳的。」阿禾說。"
+            },
+            {
+              "text": "周老爺哈哈笑了，叫何管事研墨，自己寫了一張巴掌大的紙：字不算好，意思清楚——青禾渡周氏廚下臨時走役阿禾，能算、肯幹、不貪口，若門中需雜役記數，可一試。"
+            },
+            {
+              "text": "「去罷。」周老爺把紙折好塞給她，「別把身子熬壞。壞了，粥棚少一個會立筷的。」"
+            }
+          ],
+          "advance": "鞠躬",
+          "next": "b"
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "阿禾鞠躬，鞠得很深。"
+            },
+            {
+              "text": "出偏門時，何管事把一串三文錢塞過來：「開春工。預支。」"
+            },
+            {
+              "text": "「我不——」"
+            },
+            {
+              "text": "「拿著。」何管事耳根紅了。"
+            },
+            {
+              "text": "得周老爺的短柬一張。"
+            },
+            {
+              "text": "三文。"
+            }
+          ],
+          "effects": [
+            {
+              "wallet_add": 3
+            },
+            {
+              "item_add": {
+                "id": "letter",
+                "n": 1
+              }
+            },
+            {
+              "set_flag": "s5.letter"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-food": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-food",
+      "title": "雜貨鋪門口",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "dialogue",
+          "lines": [
+            {
+              "text": "二月初六，她去雜貨鋪稱乾糧：炒米、鹹菜、半塊乾餅，共八文。"
+            }
+          ],
+          "advance": "買",
+          "next": "b"
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "老掌櫃多抓了一把紅棗，說：「算我的。」阿禾愣了愣，只鞠躬。"
+            },
+            {
+              "text": "八文。"
+            },
+            {
+              "text": "得乾糧一包。"
+            }
+          ],
+          "effects": [
+            {
+              "wallet_add": -8
+            },
+            {
+              "item_add": {
+                "id": "rations",
+                "n": 1
+              }
+            },
+            {
+              "set_flag": "s5.food"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-farewell": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-farewell",
+      "title": "劉大娘家門口",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "dialogue",
+          "lines": [
+            {
+              "text": "石頭蹲在堤邊磨扁擔。見她過來，也不問，把乾魚塞過來：「乾魚兩條。路上啃。我送你到官道分岔。」"
+            },
+            {
+              "text": "「你忙——」"
+            },
+            {
+              "text": "「不忙。」石頭說，「扁擔可以晚一點磨。」"
+            },
+            {
+              "text": "得乾魚兩條。"
+            },
+            {
+              "text": "大娘在灶邊裝了一壺溫水，又塞給她一塊補丁布：「破了，自己縫。別等別人。」"
+            }
+          ],
+          "advance": "天亮再走",
+          "next": "b",
+          "effects": [
+            {
+              "item_add": {
+                "id": "dried-fish",
+                "n": 1
+              }
+            }
+          ]
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "二月初八卯時，霧薄。"
+            },
+            {
+              "text": "周家偏門何管事遠遠點了點頭，沒出來送。孫嫂隔著攤吼：「學會了回來教！」"
+            },
+            {
+              "text": "大娘送到村口，止步。"
+            },
+            {
+              "text": "「去罷。」她說，跟周老爺那日一樣簡單，「身子壞了，我去山腳拎你回來。」"
+            },
+            {
+              "text": "阿禾鞠躬，鞠得很深，起來時袖口兩折半晃了晃，像要飛，又被線腳按住。"
+            }
+          ],
+          "effects": [
+            {
+              "set_day": 8
+            },
+            {
+              "set_time": "morning"
+            },
+            {
+              "set_flag": "s5.depart"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-fork": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-fork",
+      "title": "官道分岔",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "dialogue",
+          "lines": [
+            {
+              "text": "石頭送她到官道分岔，指給她北邊的路：「順著驛道走，見鹿形石碑轉西，半日到集鎮，再問快刀門。別抄江邊，春水滑。」"
+            },
+            {
+              "text": "「知道。」"
+            },
+            {
+              "text": "「還有——」石頭抓抓頭，「門裡人吃飯兇，你別跟他們比碗。比不過。」"
+            }
+          ],
+          "advance": "往北走",
+          "next": "b"
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "阿禾「嗯」了一聲，把乾糧袋勒緊，藍襖領口攏好，往北走。"
+            },
+            {
+              "text": "走遠回望，青禾渡的槐與煙還在。"
+            },
+            {
+              "text": "路上第一口乾餅又乾又香。"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.fork"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-stele": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-stele",
+      "title": "鹿形石碑",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "阿禾走半日，腳底板跟石頭結了仇，仇又慢慢和解——和解的代價是乾魚啃掉半條、炒米少了一把。"
+            },
+            {
+              "text": "春風乾，柳絮偶有一星，黏在藍襖袖口兩折半上，她摘下來吹走。"
+            },
+            {
+              "text": "見鹿形石碑，轉西。"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.stele"
+            },
+            {
+              "set_flag": "feet.sore"
+            },
+            {
+              "item_remove": {
+                "id": "dried-fish",
+                "n": 1
+              }
+            },
+            {
+              "item_add": {
+                "id": "dried-fish-half",
+                "n": 1
+              }
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-jizhen": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-jizhen",
+      "title": "鹿鳴居",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "傍晚見集鎮炊煙，門額歪掛「鹿鳴居」三字。小二看她袖口與藍襖，以為是哪家走失的丫頭，問：「找人？」"
+            },
+            {
+              "text": "「找路。」阿禾掏出短柬，只亮印，不亮全文，「快刀門怎麼走？」"
+            },
+            {
+              "text": "小二指西邊山道：「過石橋，上坡，聞見鐵味就到。別夜裡摸，狗兇。」"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.jizhen"
+            },
+            {
+              "set_time": "night"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-night": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-night",
+      "title": "鹿鳴居屋簷下",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "choice",
+          "lines": [
+            {
+              "text": "她在鹿鳴居屋簷下蹲一夜。"
+            }
+          ],
+          "choices": [
+            {
+              "id": "a1",
+              "label": "先忍著",
+              "next": "a1"
+            },
+            {
+              "id": "a2",
+              "label": "花兩文，買一盆燙腳的熱水",
+              "next": "b"
+            }
+          ]
+        },
+        "a1": {
+          "type": "choice",
+          "lines": [
+            {
+              "text": "和解歸和解，腳底板還記著仇。"
+            }
+          ],
+          "choices": [
+            {
+              "id": "a1",
+              "label": "先忍著",
+              "next": "a1"
+            },
+            {
+              "id": "a2",
+              "label": "花兩文，買一盆燙腳的熱水",
+              "next": "b"
+            }
+          ]
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "店家笑她「小孩子也講究」，她正色：「腳也是本錢。」"
+            },
+            {
+              "text": "夜半偶有馱馬過街，鈴響。"
+            },
+            {
+              "text": "兩文。"
+            }
+          ],
+          "effects": [
+            {
+              "wallet_add": -2
+            },
+            {
+              "set_flag": "feet.rested"
+            },
+            {
+              "clear_flag": "feet.sore"
+            },
+            {
+              "advance_day": 1
+            },
+            {
+              "set_flag": "s5.night"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    },
+    "s5-gate": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-gate",
+      "title": "快刀門門房",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "次日辰時，山道轉出一片坡地。"
+            },
+            {
+              "text": "先是鐵味，後是錘聲。快刀門外牆不高，牆根堆著炭與廢鐵，門楣刀形木匾，漆新，字舊。外院進出的多是短打漢子，肩寬，步子沉，像每人肚子裡都預留了第三碗的位置。"
+            },
+            {
+              "text": "門房是個疤臉中年，看短柬，看她，又看短柬。"
+            },
+            {
+              "text": "「周氏廚下？」疤臉哼了一聲，「會算？」"
+            },
+            {
+              "text": "「會。」阿禾說，「碼子、四柱、斤兩，都會一點。門規不會，願意學。」"
+            },
+            {
+              "text": "疤臉沒被她的坦白打動，只把她往左側廊一指：「外院雜役房報到。鐵匠鋪在後，別擅自進內院。內院刀弟子走路，你讓。」"
+            },
+            {
+              "text": "「讓。」阿禾重複，像領了一條新的店規。"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.gate"
+            },
+            {
+              "set_flag": "s5.done"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。",
+      "show_day": true
+    }
+  },
+  "npcs": {},
+  "events": {
+    "s5-river": {
+      "schema": "SHANHE_EVENT_SCRIPT_V0_1",
+      "id": "s5-river",
+      "title": "驛道",
+      "start": "a",
+      "scenes": {
+        "a": {
+          "type": "choice",
+          "lines": [
+            {
+              "text": "驛道往北拐了個彎。江邊那頭，有一條踩出來的小路，看著近一些。"
+            }
+          ],
+          "choices": [
+            {
+              "id": "a1",
+              "label": "往江邊那條小路看一眼",
+              "next": "a1"
+            },
+            {
+              "id": "a2",
+              "label": "照石頭說的，走驛道",
+              "next": "b"
+            }
+          ]
+        },
+        "a1": {
+          "type": "choice",
+          "lines": [
+            {
+              "text": "春水漫上了小路的石頭，泡得發亮。"
+            }
+          ],
+          "choices": [
+            {
+              "id": "a1",
+              "label": "往江邊那條小路看一眼",
+              "next": "a1"
+            },
+            {
+              "id": "a2",
+              "label": "照石頭說的，走驛道",
+              "next": "b"
+            }
+          ]
+        },
+        "b": {
+          "type": "end",
+          "lines": [
+            {
+              "text": "石頭說，別抄江邊，春水滑。她照舊走驛道。"
+            }
+          ],
+          "effects": [
+            {
+              "set_flag": "s5.river"
+            }
+          ]
+        }
+      },
+      "note": "第 5 步文案，Yuki 定稿（bigmap-step5-copy-FINAL-yuki.md）。"
+    }
+  },
+  "quests": {
+    "q-s5-road": {
+      "title": "開春上路",
+      "steps": {
+        "letter": "大娘說，周老爺若肯寫兩個字，帶著。去周家。",
+        "food": "二月初六，去雜貨鋪稱乾糧。",
+        "farewell": "出發前，去劉大娘家。",
+        "fork": "往官道分岔走。石頭送到那裡。",
+        "stele": "順著驛道走，見鹿形石碑轉西。",
+        "jizhen": "半日到集鎮。",
+        "night": "別夜裡摸，狗兇。在鹿鳴居屋簷下過一夜。",
+        "gate": "過石橋，上坡，聞見鐵味就到。"
+      },
+      "done_line": "讓。"
+    }
+  },
+  "items": {
+    "letter": {
+      "label": "周老爺的短柬"
+    },
+    "rations": {
+      "label": "乾糧一包"
+    },
+    "dried-fish": {
+      "label": "乾魚兩條"
+    },
+    "dried-fish-half": {
+      "label": "乾魚一條半"
+    }
+  },
+  "reminders": {
+    "q-s5-road.letter": "周家偏門。周老爺肯不肯寫，先去問。",
+    "q-s5-road.food": "路上要吃的，還沒稱。",
+    "q-s5-road.farewell": "明天就走了。再去大娘那兒一趟。",
+    "q-s5-road.fork": "石頭說要送到官道分岔。別讓他等。",
+    "q-s5-road.stele": "鹿形石碑。看見了再轉西。",
+    "q-s5-road.jizhen": "天黑以前，要看見集鎮的炊煙。",
+    "q-s5-road.night": "狗兇。今晚就在這屋簷下。",
+    "q-s5-road.gate": "聞見鐵味就到。",
+    "hint.s5.hint_wait": "今天的事辦完了。回茅棚，過一天再說。",
+    "hint.s5.hint_year": ""
+  }
+}

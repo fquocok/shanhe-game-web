@@ -969,6 +969,11 @@
     const out = worldDataBase(world, manifest, channel);
     const QL = window.ShanheQuestLog;
     out.questlog = QL && out.bigmap && QL.enabled(world.questlog, channel, window.location.search) ? world.questlog : null;
+    // 第 5 步起：各層文案可帶自己的提醒（reminders），併進「心裡的帳」（同一個鍵以定稿為準，不覆蓋）。
+    if (out.questlog && out.extraReminders) {
+      out.questlog = { ...out.questlog, reminders: { ...out.extraReminders, ...(out.questlog.reminders || {}) } };
+    }
+    delete out.extraReminders;
     return out;
   }
 
@@ -988,6 +993,7 @@
       encounters: world.encounters,
       manifest,
       bigmap: { graph: b.graph, copy: b.copy, patch: layers[0] ? layers[0].patch : null, patches: layers.map((l) => l.patch) },
+      extraReminders: layers.reduce((r, l) => ({ ...r, ...((l.copy && l.copy.reminders) || {}) }), {}),
       scene: world.scene || null,
       catalog: world.catalog || null,
       regionScene: world.regionScene || null,

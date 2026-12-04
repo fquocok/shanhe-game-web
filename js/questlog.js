@@ -54,7 +54,9 @@
   function reminderText(key, reminders) {
     if (!reminders) return "";
     if (/@wait$/.test(key)) return reminders.wait || reminders.generic || "";
-    return reminders[key] || reminders.generic || "";
+    // 稿裡明寫成空字串的鍵＝這一步不嘀咕（不退回 generic）。
+    if (Object.prototype.hasOwnProperty.call(reminders, key)) return reminders[key] || "";
+    return reminders.generic || "";
   }
 
   /** 走夠步數或停夠久、而且這一步還沒提醒滿，就回傳要說的話（並記一次，重新起算）。 */
