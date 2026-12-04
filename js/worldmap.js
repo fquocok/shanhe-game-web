@@ -144,12 +144,12 @@
       host.innerHTML = `<span>${escapeHtml(ui(hintKey))}</span>`;
       return cur;
     }
-    // 沒有進行中的任務：最後做完的任務若有收尾句就顯示；第 3 期做完則顯示切片收尾。
+    // 沒有進行中的任務：最後做完的任務若有收尾句就顯示。
+    // 第 3 期的舊收尾「青禾渡這一段先到這裡。往官道分岔的路，還沒開。」不再顯示（安安 2026-12-04：清掉之前的尾巴）。
     const list = (data.quests && data.quests.quests) || [];
     const lastDone = list.slice().reverse().find((q) => save.quests[q.id] && save.quests[q.id].status === "done");
     const doneLine = lastDone && data.copy.quests[lastDone.id] && data.copy.quests[lastDone.id].done_line;
     if (doneLine) host.innerHTML = `<span>${escapeHtml(doneLine)}</span>`;
-    else if (lastDone && save.world.season !== "layue") host.innerHTML = `<span>${escapeHtml(ui("slice_done"))}</span>`;
     else host.innerHTML = "";
     return cur;
   }
