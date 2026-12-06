@@ -8,13 +8,15 @@
 <style>
   html,body{margin:0;height:100%;background:#e9e4d6;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Noto Serif TC","PingFang TC",serif}
   canvas{display:block;width:100vw;height:100vh;height:100dvh}
-  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;display:flex;justify-content:space-between;pointer-events:none;color:#2b2a27;font-size:14px}
-  #hud span{background:rgba(233,228,214,.8);padding:3px 8px;border:1px solid #2b2a27}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#2b2a27;font-size:14px;gap:8px}
+  #hud span,#hud a{background:rgba(233,228,214,.8);padding:3px 8px;border:1px solid #2b2a27}
+  #hud .hud-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;background:none;border:none;padding:0;max-width:70%}
+  #hud a{pointer-events:auto;color:#2b2a27;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 10px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"><span id="place">青禾渡</span><span>自由走動試走</span></div>
+<div id="hud"><span id="place">青禾渡</span><span class="hud-tools"><span>自由走動試走</span><a id="back-old" href="../">回舊版</a></span></div>
 <script>
 /*
  * 山河武俠「自由走動」試走（獨立頁）。

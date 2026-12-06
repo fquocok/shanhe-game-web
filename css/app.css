@@ -1329,11 +1329,24 @@ body { min-height: 100dvh; }
   color: var(--paper-aged);
   font-size: 0.85rem;
 }
-.world-foot { flex-wrap: wrap; }
+.world-foot { flex-wrap: wrap; align-items: center; }
 .world-foot .btn { min-height: 44px; }
+.world-foot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  flex: 1 1 auto;
+}
+.world-foot a.btn.text {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--paper-aged);
+}
 .world-seed {
   margin: 0;
-  flex: 1;
+  flex: 1 1 9rem;
   text-align: right;
   font-size: 0.66rem;
   color: var(--paper-aged);
