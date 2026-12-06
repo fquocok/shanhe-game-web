@@ -89,7 +89,8 @@
       if (layerOf(p.id) === "ground" || layerOf(p.id) === "far" || layerOf(p.id) === "near") continue; // 地面可走，不擋
       // 碰撞底邊對齊畫出來的屋腳（by），人在屋前會停在基準線之下（較大的 y），才會畫在房子前面。
       if (/^(lm_wahuang_gate|lm_wang_gate)$/.test(p.id)) rect(bx - 0.2 * w, by - 0.15 * h, bx + 0.2 * w, by);
-      else if (/^(lm_|house_|stall_shed|shed_open)/.test(p.id)) rect(bx - 0.36 * w, by - 0.22 * h, bx + 0.36 * w, by);
+      else if (p.id === "stall_shed") rect(bx - 0.40 * w, by - 0.50 * h, bx + 0.40 * w, by); // 桌面與桌腳都擋，人不能站到攤桌上
+      else if (/^(lm_|house_|shed_open)/.test(p.id)) rect(bx - 0.36 * w, by - 0.22 * h, bx + 0.36 * w, by);
 
       else if (/^tree_(leafy|willow)$/.test(p.id)) circ(bx, by - 4, Math.max(10, 0.06 * w));
       else if (/^rock_/.test(p.id)) circ(bx, by - 0.18 * h, 0.3 * w);
@@ -247,6 +248,16 @@
   // ---- 走進地點：交給遊戲原本的「走過去」；有擋（夜裡、上鎖）就由遊戲自己說原因，人物也被擋在外面
   const here = () => model.nodes.find((n) => n.here);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function destNode() {
+    const pt = target || (path && path.length ? path[path.length - 1] : null);
+    if (!pt) return null;
+    let best = null, bd = ZONE_OPEN;
+    for (const n of model.nodes) {
+      const d = Math.hypot(pt.x - n.x, pt.y - (n.y + 16));
+      if (d < bd) { best = n; bd = d; }
+    }
+    return best;
+  }
   function zoneAt() {
     let best = null, bd = 1e9;
     for (const n of model.nodes) {
@@ -414,8 +425,15 @@
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (layout() && spawned) {
       update(dt);
-      const z = zoneAt(), id = z ? z.id : null;
-      if (id !== lastZone) { lastZone = id; if (z && !frozen) enter(z); }
+      // 路過中途的地點不要打斷找路。走到這次要去的地點，一進範圍就進去觸發；沒有目標、只是停在某個範圍裡，也一樣。
+      const z = zoneAt();
+      const dest = destNode();
+      const arriving = z && !frozen && ((dest && z.id === dest.id) || (!me.moving && !(path && path.length)));
+      if (arriving) {
+        if (lastZone !== z.id) { lastZone = z.id; enter(z); }
+      } else if (!z) {
+        lastZone = null;
+      }
       draw();
     }
     requestAnimationFrame(frame);
