@@ -28,9 +28,26 @@
     if (!im) { im = new Image(); im.src = src; imgs.set(src, im); }
     return im;
   }
-  const FAR = /^(mountain_far|mist_band|hill_near|tree_pine)$/;
-  const GROUND = /^(path_|field_|bank_curve|water_bar|bridge_|pier_steps)/;
-  const NEAR = /^(reed_clump)$/;
+  /*
+   * 分層（對過 catalog 全部零件；overlay_* 是季節罩，另外畫）：
+   *   far    遠景，永遠在最後面：mountain_far, mist_band, hill_near, tree_pine（這張圖的松在遠山）
+   *   ground 扁的地面，人站在上面，永遠畫在腳下，不擋路、不跟人物比高低：
+   *          path_*, field_*, bank_curve, water_bar, bridge_*, pier_steps,
+   *          lm_qinghedu_ferry（渡口大石階／碼頭）
+   *   mid    有高度、用腳線比前後：房子 house_* / lm_*hut / stall_shed / shed_open，
+   *          門 lm_*_gate，樹 tree_leafy / tree_willow（樹幹擋路，樹冠可擋住後面的人），
+   *          竹 bamboo_clump、叢 bush、碑 stele_plain、牆 wall_yard、
+   *          石頭 rock_low / rock_pile、船 boat_skiff，以及其他 lm_*（石碑、匾、簷）
+   *   near   永遠在最前面：reed_clump
+   */
+  function layerOf(id) {
+    if (id === "mountain_far" || id === "mist_band" || id === "hill_near" || id === "tree_pine") return "far";
+    if (id === "reed_clump") return "near";
+    if (/^(path_|field_|bridge_)/.test(id)) return "ground";
+    if (id === "bank_curve" || id === "water_bar" || id === "pier_steps" || id === "lm_qinghedu_ferry") return "ground";
+    return "mid";
+  }
+  const STEP_IDS = { pier_steps: 1, lm_qinghedu_ferry: 1, bridge_wood: 1, bridge_stone: 1 };
 
   function readModel() {
     if (WM().mode() !== "area" || sheet.classList.contains("is-region")) return false;
@@ -69,9 +86,9 @@
       const meta = catalog && catalog.parts && catalog.parts[p.id];
       if (!meta) continue;
       const h = p.w * meta.h / meta.w, by = p.centered ? p.y + h / 2 : p.y, bx = p.x, w = p.w;
+      if (layerOf(p.id) === "ground" || layerOf(p.id) === "far" || layerOf(p.id) === "near") continue; // 地面可走，不擋
       // 碰撞底邊對齊畫出來的屋腳（by），人在屋前會停在基準線之下（較大的 y），才會畫在房子前面。
-      if (p.id === "lm_qinghedu_ferry") { /* 渡口圖很寬，多半是碼頭與水面，不整塊擋住；水邊另外擋。 */ }
-      else if (/^(lm_wahuang_gate|lm_wang_gate)$/.test(p.id)) rect(bx - 0.2 * w, by - 0.15 * h, bx + 0.2 * w, by);
+      if (/^(lm_wahuang_gate|lm_wang_gate)$/.test(p.id)) rect(bx - 0.2 * w, by - 0.15 * h, bx + 0.2 * w, by);
       else if (/^(lm_|house_|stall_shed|shed_open)/.test(p.id)) rect(bx - 0.36 * w, by - 0.22 * h, bx + 0.36 * w, by);
 
       else if (/^tree_(leafy|willow)$/.test(p.id)) circ(bx, by - 4, Math.max(10, 0.06 * w));
@@ -271,12 +288,25 @@
   }
 
   // ---- 畫
+  function onSteps() {
+    for (const p of model.parts) {
+      if (!STEP_IDS[p.id]) continue;
+      const im = img(p.src);
+      if (!im.naturalWidth) continue;
+      const h = p.w * im.naturalHeight / im.naturalWidth;
+      const top = p.centered ? p.y - h / 2 : p.y - h;
+      const base = p.centered ? p.y + h / 2 : p.y;
+      if (me.x >= p.x - p.w * 0.42 && me.x <= p.x + p.w * 0.42 && me.y >= top + h * 0.12 && me.y <= base + 10) return true;
+    }
+    return false;
+  }
   function drawStick() {
     const t = performance.now() / 1000, sw = me.moving ? Math.sin(me.walk) : 0;
     const bob = me.moving ? Math.abs(Math.sin(me.walk)) * -2 : Math.sin(t * 2) * -0.8; // 只往上抬，不越過腳線
     const squash = me.turn > 0 ? 1 - 0.6 * Math.sin((me.turn / 0.18) * Math.PI) : 1;
     const side = me.dir === "left" || me.dir === "right", sx = side ? 3 : 7;
     ctx.save(); ctx.translate(me.x, me.y);
+    if (onSteps()) ctx.translate(0, -3); // 站在石階／橋上時人稍微墊高一點
     // 影子與腳都停在 me.y（腳線），不畫到基準線下面，避免人在屋後時腳從屋腳漏出來。
     ctx.fillStyle = "rgba(43,42,39,.18)"; ctx.beginPath(); ctx.ellipse(0, -2, 12, 4, 0, 0, 7); ctx.fill();
     ctx.scale((me.dir === "left" ? -1 : 1) * squash * FIG, FIG); ctx.translate(0, bob);
@@ -314,12 +344,13 @@
     ctx.fillStyle = "rgba(22,51,58,.45)"; ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
     ctx.fillStyle = "rgba(43,42,39,.07)";
     for (let gx = Math.floor(cam.x / 70) * 70; gx < cam.x + vwZ + 70; gx += 70) for (let gy = Math.floor(cam.y / 70) * 70; gy < cam.y + vhZ + 70; gy += 70) ctx.fillRect(gx + ((gy / 70 * 37) % 50), gy + ((gx / 70 * 53) % 50), 3, 3);
-    for (const p of model.parts) if (FAR.test(p.id)) drawPart(p);
-    for (const p of model.parts) if (!FAR.test(p.id) && GROUND.test(p.id)) drawPart(p);
-    const mid = model.parts.filter((p) => !FAR.test(p.id) && !GROUND.test(p.id) && !NEAR.test(p.id)).map((p) => ({ y: baseY(p), f: () => drawPart(p) }));
+    const allow = (L) => !drawOpts.layers || drawOpts.layers.indexOf(L) >= 0;
+    if (allow("far")) for (const p of model.parts) if (layerOf(p.id) === "far") drawPart(p);
+    if (allow("ground")) for (const p of model.parts) if (layerOf(p.id) === "ground") drawPart(p);
+    const mid = allow("mid") ? model.parts.filter((p) => layerOf(p.id) === "mid").map((p) => ({ y: baseY(p), f: () => drawPart(p) })) : [];
     if (!drawOpts.skipStick) mid.push({ y: me.y, f: drawStick }); // 用腳線 me.y 跟屋腳比高低：較小的先畫（在後面）
     mid.sort((a, b) => a.y - b.y).forEach((m) => m.f());
-    for (const p of model.parts) if (NEAR.test(p.id)) drawPart(p);
+    if (allow("near")) for (const p of model.parts) if (layerOf(p.id) === "near") drawPart(p);
     if (drawOpts.skipLabels) { ctx.restore(); return; }
     // 地點：小點與名稱（名稱是遊戲原本的字）
     ctx.textAlign = "center"; ctx.font = '12px "LXGW WenKai TC","Noto Serif TC",serif';
@@ -450,7 +481,55 @@
     }
     return { ok: true, which, id: house.id, base: g.base, pos, figPix, overlap, leak, visible, w: g.w, h: g.h };
   }
-  window.__fr = { me, model, W, H, R, refresh, blockedAt, findPath, baseY, partGeom, pickHouse, probeDepth, snapCam,
+  function pickSteps() {
+    return model.parts.find((p) => p.id === "lm_qinghedu_ferry") || model.parts.find((p) => p.id === "pier_steps") || null;
+  }
+  function stepStandPos(step) {
+    const g = partGeom(step);
+    // 渡口大石階的階梯在圖的左側，站在那兒，避開右邊的柳樹
+    const x = step.id === "lm_qinghedu_ferry" ? g.x - g.w * 0.22 : g.x;
+    const y = g.base - Math.max(14, g.h * 0.08);
+    return { x, y };
+  }
+  function probeSteps() {
+    const step = pickSteps();
+    if (!step || !img(step.src).naturalWidth) return { ok: false, reason: "no-steps" };
+    const g = partGeom(step), pos = stepStandPos(step);
+    me.x = pos.x; me.y = pos.y; me.dir = "down"; me.moving = false; me.walk = 0; path = null; target = null;
+    snapCam(); layout();
+    // 只用遠景＋地面＋人物，不讓樹冠干擾「是不是被石階擋住」的判斷
+    drawOpts = { skipLabels: true, skipStick: true, layers: ["far", "ground"] }; draw();
+    const empty = ctx.getImageData(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.save(); ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    drawPart(step); ctx.restore();
+    const stepPx = ctx.getImageData(0, 0, cv.width, cv.height);
+    drawOpts = { skipLabels: true, skipStick: false, layers: ["far", "ground"] }; draw();
+    const withF = ctx.getImageData(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#00ff00"; ctx.fillRect(0, 0, vw, vh);
+    ctx.save(); ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    drawStick(); ctx.restore();
+    const fig = ctx.getImageData(0, 0, cv.width, cv.height);
+    drawOpts = {}; draw();
+    const n = empty.data.length;
+    let figPix = 0, overlap = 0, hidden = 0, shown = 0;
+    for (let i = 0; i < n; i += 4) {
+      const isFig = Math.abs(fig.data[i] - 0) + Math.abs(fig.data[i + 1] - 255) + Math.abs(fig.data[i + 2] - 0) > 40 && fig.data[i + 3] > 8;
+      if (!isFig) continue;
+      figPix += 1;
+      const d = Math.abs(withF.data[i] - empty.data[i]) + Math.abs(withF.data[i + 1] - empty.data[i + 1]) + Math.abs(withF.data[i + 2] - empty.data[i + 2]);
+      const changed = d > 18;
+      if (changed) shown += 1;
+      if (stepPx.data[i + 3] > 200) {
+        overlap += 1;
+        if (!changed) hidden += 1;
+      }
+    }
+    return { ok: true, id: step.id, base: g.base, pos, figPix, overlap, hidden, shown, w: g.w, h: g.h, on: onSteps() };
+  }
+  window.__fr = { me, model, W, H, R, refresh, blockedAt, findPath, baseY, partGeom, pickHouse, probeDepth, pickSteps, probeSteps, layerOf, snapCam,
     goTo: (x, y) => { path = findPath(me.x, me.y, x, y); target = { x, y }; },
     place: (x, y) => { me.x = x; me.y = y; path = null; target = null; }, isFrozen: () => frozen, zoneAt };
 })();
