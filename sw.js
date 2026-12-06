@@ -1,5 +1,5 @@
 /* 山河武俠演示 service worker：殼層網路優先，Pyodide／字型快取優先。 */
-const VERSION = "20261206-freeroam-stall-public";
+const VERSION = "20261207-jianghu-story-public";
 const CACHE_IMMUTABLE = "shanhe-immutable-" + VERSION;
 const CACHE_RUNTIME = "shanhe-runtime-" + VERSION;
 
@@ -20,6 +20,7 @@ const SHELL = [
   "./js/event.js",
   "./js/world.js",
   "./js/questlog.js",
+  "./js/story.js",
   "./js/worldmap.js",
   "./js/pwa.js",
   "./icons/icon-192.png",

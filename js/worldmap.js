@@ -303,6 +303,7 @@
     renderDay(save);
     renderFoot(save);
     renderLogButton(save);
+    renderStoryButton();
     if (mode === "region") {
       renderRegion(save, sheet);
       return;
@@ -813,6 +814,93 @@
   function ql() { return data && data.questlog && QL() ? data.questlog : null; }
   function qlUi(key) { const c = ql(); return (c && c.ui && c.ui[key]) || ""; }
 
+  // ---- 江湖故事（任務記錄；字在 assets/world/jianghu.story.json，邏輯在 story.js） ----
+
+  function SY() { return window.ShanheStory; }
+  function story() { return data && data.story && SY() ? data.story : null; }
+  function syUi(key) { const c = story(); return (c && c.ui && c.ui[key]) || ""; }
+  let storyTab = "main";
+
+  function renderStoryButton() {
+    const btn = $("btn-world-story");
+    if (!btn) return;
+    if (!story()) { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.textContent = syUi("button");
+  }
+
+  function storyStepHtml(x) {
+    if (x.kind === "done") {
+      return `<li class="story-step is-done"><p class="story-line">${escapeHtml(x.line)}</p></li>`;
+    }
+    const checks = x.checks ? `<ul class="story-checks">${x.checks.map((c) => `<li class="${c.done ? "is-done" : "is-todo"}">`
+      + `<span class="story-check-name">${escapeHtml(c.label)}</span><span class="story-check-state">${escapeHtml(c.done ? x.checkDone : x.checkTodo)}</span></li>`).join("")}</ul>` : "";
+    return `<li class="story-step is-now" data-step="${escapeHtml(x.id)}">`
+      + `<span class="story-now-tag">${escapeHtml(syUi("now"))}</span>`
+      + (x.waiting ? `<p class="story-wait">${escapeHtml(syUi("wait"))}</p>` : "")
+      + `<p class="story-hint">${escapeHtml(x.hint)}</p>${checks}</li>`;
+  }
+
+  function storyQuestHtml(card) {
+    const steps = (card.summary ? `<p class="story-summary">${escapeHtml(card.summary)}</p>` : "")
+      + `<ol class="story-steps">${card.steps.map(storyStepHtml).join("")}</ol>`;
+    const fin = card.finalLine ? `<p class="story-final">${escapeHtml(card.finalLine)}</p>` : "";
+    if (card.status === "done") {
+      return `<details class="story-quest is-done" data-quest="${escapeHtml(card.id)}"><summary><strong>${escapeHtml(card.title)}</strong></summary>${steps}${fin}</details>`;
+    }
+    return `<article class="story-quest is-current" data-quest="${escapeHtml(card.id)}"><h3 class="story-quest-name">${escapeHtml(card.title)}</h3>${steps}</article>`;
+  }
+
+  function storyTabHtml(tab, content) {
+    const parts = [];
+    if (content.current.length) parts.push(content.current.map(storyQuestHtml).join(""));
+    else if (content.done.length) parts.push(`<p class="story-empty">${escapeHtml(syUi("empty." + tab))}</p>`);
+    if (content.done.length) parts.push(`<h3 class="story-group">${escapeHtml(syUi("done_group"))}</h3>` + content.done.map(storyQuestHtml).join(""));
+    if (!parts.length) return `<p class="story-empty">${escapeHtml(syUi("empty." + tab))}</p>`;
+    return parts.join("");
+  }
+
+  function renderStory() {
+    const sc = story();
+    if (!sc) return;
+    const save = S().load();
+    const built = SY().build(save, sc, {
+      questDefs: data.quests,
+      evalCond: W().evalCond,
+      stepReady: W().stepReady,
+    });
+    const tabs = ["main", "side", "errand"];
+    $("world-story-title").textContent = syUi("title");
+    $("world-story-tabs").innerHTML = tabs.map((t) => `<button type="button" role="tab" class="story-tab${t === storyTab ? " is-on" : ""}" `
+      + `data-tab="${t}" aria-selected="${t === storyTab}">${escapeHtml(syUi("tab." + t))}</button>`).join("");
+    $("world-story-tabs").querySelectorAll("button").forEach((b) => { b.onclick = () => { storyTab = b.dataset.tab; renderStory(); }; });
+    $("world-story-body").innerHTML = storyTabHtml(storyTab, built[storyTab]);
+    const draft = $("world-story-draft");
+    // 畫面上只要有一句還是暫用稿，就在下面小字註明；全是定稿就不顯示。
+    const shown = built[storyTab];
+    const anyDraft = shown.current.concat(shown.done).some((c) => c.steps.some((x) => x.draft) || (c.summary && c.summaryDraft));
+    if (draft) { draft.textContent = anyDraft ? syUi("draft_mark") : ""; draft.hidden = !anyDraft; }
+    $("btn-world-story-close").textContent = syUi("close");
+  }
+
+  function openStory() {
+    if (!story()) return;
+    storyTab = "main";
+    renderStory();
+    $("world-story").hidden = false;
+    const body = $("world-story-body");
+    const now = body.querySelector(".is-now");
+    if (now && now.scrollIntoView) now.scrollIntoView({ block: "nearest" });
+    $("btn-world-story-close").focus();
+  }
+
+  function closeStory() {
+    const el = $("world-story");
+    if (el) el.hidden = true;
+    const btn = $("btn-world-story");
+    if (btn && !btn.hidden) btn.focus();
+  }
+
   function questHintKey(save) { return hintKeyFor(save); }
 
   function targetFor(save, questId, step) {
@@ -914,7 +1002,8 @@
     const el = $("world-screen");
     const ev = $("event-screen");
     const log = $("world-log");
-    return Boolean(el && !el.hidden && (!ev || ev.hidden) && (!log || log.hidden)) && (mode === "area" || onRoad()) && !walking && pageVisible();
+    const sty = $("world-story");
+    return Boolean(el && !el.hidden && (!ev || ev.hidden) && (!log || log.hidden) && (!sty || sty.hidden)) && (mode === "area" || onRoad()) && !walking && pageVisible();
   }
 
   const TICK_MS = 5000;
@@ -944,6 +1033,14 @@
     if ($("btn-world-log")) $("btn-world-log").onclick = openLog;
     if ($("btn-world-log-close")) $("btn-world-log-close").onclick = closeLog;
     if ($("world-log")) $("world-log").addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeLog(); });
+    if ($("btn-world-story")) $("btn-world-story").onclick = openStory;
+    if ($("btn-world-story-close")) $("btn-world-story-close").onclick = closeStory;
+    if ($("world-story")) $("world-story").addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeStory(); });
+    if (data.story) {
+      // 字表有誤就不開按鈕（不影響其他功能），錯誤印在主控台。
+      const errs = SY() ? SY().validate(data.story, data.quests, W().COND_KEYS) : ["story.js 沒載入"];
+      if (errs.length) { console.warn("江湖故事字表有誤：" + errs.join("；")); data.story = null; }
+    }
     const title = $("world-title");
     if (title) title.textContent = data.copy.area_name || "";
     const qk = $("world-quest-k");
@@ -991,5 +1088,5 @@
   function resetMode() { mode = "area"; }
 
   window.ShanheWorldMap = { mount, show, render, back, isActive, deactivate, resetView, walkTo, onTap,
-    toggleRegion, enterRegion, leaveRegion, resetMode, mode: () => mode, openLog, closeLog, logTick };
+    toggleRegion, enterRegion, leaveRegion, resetMode, mode: () => mode, openLog, closeLog, logTick, openStory, closeStory };
 })();

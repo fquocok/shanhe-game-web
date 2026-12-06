@@ -1,0 +1,516 @@
+{
+  "schema": "SHANHE_JIANGHU_STORY_V0_1",
+  "final": false,
+  "channels_when_draft": [
+    "private",
+    "public"
+  ],
+  "note": "江湖故事（任務記錄）的字表。final=true 時所有頻道都開；否則看 channels（安安 2026-12-07 同意公開測試版也開，方便試玩）。每條 draft=false 是 Yuki 定稿（questlog-qingheduo-main-FINAL-yuki-2026-12-06.md）逐字；draft=true 是暫用稿，畫面下方註明「字為暫用稿，等定稿」。每個任務：title（任務名）、states.<步驟>.{doneLine 做完後的故事句、currentHint 輪到這一步時的詳細提醒}；finalLine＝整個任務做完的收尾句。checks＝這一步裡要跑的幾家（用旗標看有沒有做過）；variants＝同一步在某個條件下改說另一句；virtual＝不在任務表裡、但玩家會卡的「任務之間的空檔」，用 starts_when／done_when 判斷。畫面不顯示任何數值。",
+  "ui": {
+    "button": "江湖故事",
+    "title": "江湖故事",
+    "tab.main": "主線",
+    "tab.side": "支線",
+    "tab.errand": "小委託",
+    "empty.main": "眼下還沒有記上的大事。",
+    "empty.side": "江湖兩個字很大，可青禾渡這幾條泥路，眼下還安靜。",
+    "empty.errand": "孫嫂沒喊她幫忙，鄭大伯也暫時沒改主意。",
+    "now": "眼下",
+    "done_group": "已記下的",
+    "close": "收起來",
+    "wait": "日子還沒到。今天的事辦完了，下一件要等茅棚裡的日子往前走。",
+    "draft_mark": "（字為暫用稿，等定稿）"
+  },
+  "tabs": {
+    "main": [
+      "q-qh-night",
+      "q-qh-tokens",
+      "vq-days",
+      "q-qh-hemai",
+      "vq-hearth",
+      "q-qh-nianzhong",
+      "q-qh-chuyi",
+      "q-qh-dengmi",
+      "vq-year",
+      "q-s5-road"
+    ],
+    "side": [],
+    "errand": []
+  },
+  "quests": {
+    "q-qh-night": {
+      "tab": "main",
+      "title": "那一夜",
+      "finalLine": "那一夜，總算過去了。",
+      "states": {
+        "go_shed": {
+          "title": "那一夜",
+          "doneLine": "她沿著熟悉的路摸到渡口，躲進老艄公的草棚後頭。",
+          "currentHint": "夜深了，霧還重。沿著熟悉的路摸到渡口，躲到老艄公的草棚後頭去。別弄出聲響。",
+          "draft": true
+        },
+        "watch": {
+          "title": "那一夜",
+          "doneLine": "她屏著氣，守在草棚後頭，把船尾那邊的事看到了底。",
+          "currentHint": "別出聲。就蹲在草棚後頭，盯著船尾，看事情怎麼了結。",
+          "draft": true
+        },
+        "go_home": {
+          "title": "那一夜",
+          "doneLine": "霧裡的路走得歪歪扭扭，她總算回到了家門口。",
+          "currentHint": "事情了了，該回家了。路上的霧還沒散，慢慢走，沿著「回家路上」回茅棚。",
+          "draft": true
+        },
+        "sleep": {
+          "title": "那一夜",
+          "doneLine": "回到茅棚，她倒頭就睡。",
+          "currentHint": "回到阿禾的茅棚，睡下。這一夜太長了，天亮再說。",
+          "draft": true
+        },
+        "go_ferry": {
+          "title": "那一夜",
+          "doneLine": "天亮了，她又跑去渡口，聽老艄公說了話。",
+          "currentHint": "天亮了。昨夜的事沒完，她又惦記起渡口。去渡口，找老艄公說說話。",
+          "draft": true
+        }
+      }
+    },
+    "q-qh-tokens": {
+      "tab": "main",
+      "title": "今天的竹牌",
+      "finalLine": "一文，一塊焦邊。",
+      "states": {
+        "go_stall": {
+          "title": "今天的竹牌",
+          "doneLine": "她到了村口孫嫂的餅攤。",
+          "currentHint": "今天的竹牌，還等著她去發。村口孫嫂的餅攤，鏊子該冒煙了。",
+          "draft": true
+        },
+        "round": {
+          "title": "今天的竹牌",
+          "doneLine": "喊號、收錢、發牌，一樣一樣做完了。",
+          "currentHint": "到餅攤，找孫嫂說話：喊號、收錢、發牌，今天的活兒就從這兒開始。",
+          "draft": true
+        }
+      }
+    },
+    "vq-days": {
+      "tab": "main",
+      "title": "日子往前",
+      "finalLine": "",
+      "virtual": {
+        "starts_when": {
+          "quest_done": "q-qh-tokens"
+        },
+        "steps": [
+          {
+            "id": "after_tokens",
+            "done_when": {
+              "flag": "bigmap.back"
+            }
+          },
+          {
+            "id": "pass_days",
+            "done_when": {
+              "any": [
+                {
+                  "season": "layue"
+                },
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "season": "chun"
+                },
+                {
+                  "flag": "hemai.idea"
+                }
+              ]
+            }
+          },
+          {
+            "id": "pre_idea",
+            "done_when": {
+              "flag": "hemai.idea"
+            }
+          }
+        ]
+      },
+      "states": {
+        "after_tokens": {
+          "title": "今天的竹牌",
+          "doneLine": "她先走出青禾渡，把村子外頭的路看清楚了，才又轉回來。",
+          "currentHint": "今天的竹牌，已經在孫嫂的餅攤上發完了。村外還有一張大地圖，她還沒走過那一遭。看過以後再回青禾渡，茅棚那邊的日子才會往前走。",
+          "next": "大地圖，再回青禾渡",
+          "draft": false
+        },
+        "pass_days": {
+          "title": "今天的竹牌",
+          "doneLine": "她在茅棚過了些日子，青禾渡便入了臘月。",
+          "currentHint": "大地圖那一遭已經走過了。阿禾的茅棚這頭還靜著，像在等把往後的日子過過去。過了些日子，臘月就會到。",
+          "next": "阿禾的茅棚",
+          "draft": false
+        },
+        "pre_idea": {
+          "title": "今天的竹牌",
+          "doneLine": "她在渡口石階上看明白了：一家一家攔船，不如合起來買。",
+          "currentHint": "臘月一到，家家都在盤算年貨。渡口石階上，人還是一家一家地攔船、塞錢。她想在那兒看一眼，年貨到底是怎麼買的。",
+          "next": "渡口・石階",
+          "draft": false
+        }
+      }
+    },
+    "q-qh-hemai": {
+      "tab": "main",
+      "title": "合買帖",
+      "finalLine": "「面字，框要大，腳要收。」",
+      "states": {
+        "active": {
+          "title": "合買帖",
+          "doneLine": "渡口那一眼之後，她把「合起來買」認成了眼下要辦的事。",
+          "currentHint": "十一戶人家要的年貨，她打算合在一起，讓一趟船捎回來。主意是想清楚了，竹簽卻還沒刻。還得回到阿禾的茅棚裡，一家一根地準備。",
+          "next": "阿禾的茅棚",
+          "draft": false
+        },
+        "carve": {
+          "title": "合買帖",
+          "doneLine": "她在茅棚門口把十一戶的竹簽都刻好了，用草繩串成一串。",
+          "currentHint": "合買的主意有了，還差一家一根竹簽。簽頭刻那家的記號，簽身刻要的東西和斤兩。這些，得在阿禾的茅棚門口慢慢刻。",
+          "next": "阿禾的茅棚",
+          "draft": false
+        },
+        "collect": {
+          "title": "合買帖",
+          "doneLine": "十一戶的錢她都當面收過了，兩枚不響的也換掉了。日子便到了臘月初十。",
+          "currentHint": "竹簽刻好了，該一家一家收錢。李家門口、王家門口、張嬸家門口、村西老漢家、村口孫嫂的餅攤、鄭大伯門檻，都要當面把竹簽給人看一眼，再把錢收進來。鄭大伯的酒是一斤還是兩斤，只怕到了門口還要改；有的錢聲音不對，她也聽得見。",
+          "next": "挨家走走（李家門口、王家門口、張嬸家門口、村西老漢家、村口・孫嫂餅攤、鄭大伯門檻）",
+          "draft": false,
+          "checks": [
+            {
+              "flag": "paid.li",
+              "label": "李家門口"
+            },
+            {
+              "flag": "paid.wang",
+              "label": "王家門口"
+            },
+            {
+              "flag": "paid.zhang",
+              "label": "張嬸家門口"
+            },
+            {
+              "flag": "paid.west",
+              "label": "村西老漢家"
+            },
+            {
+              "flag": "paid.sun",
+              "label": "村口・孫嫂餅攤"
+            },
+            {
+              "flag": "paid.zheng",
+              "label": "鄭大伯門檻"
+            }
+          ],
+          "checkDone": "收過了",
+          "checkTodo": "還沒收",
+          "checkDraft": true
+        },
+        "boat": {
+          "title": "合買帖",
+          "doneLine": "臘月初十，她在渡口把那串竹簽和預收的錢交給了宋二掌櫃。他說年前最後一趟船，貨會一起到。",
+          "currentHint": "錢已經收齊了。臘月初十，宋二掌櫃的船會停在渡口。她要到渡口石階上找他，把十一家的年貨合在一起，拜託這一趟捎回來。",
+          "next": "渡口・石階（宋二掌櫃）",
+          "draft": false
+        },
+        "deliver": {
+          "title": "合買帖",
+          "doneLine": "年前最後一趟船在臘月二十一到了渡口。她跟宋二掌櫃把貨一包一包對過，省下的錢也退了回去。",
+          "currentHint": "年前最後一趟船到了，是臘月二十一。渡口的宋二掌櫃還在石階上，等她把一包一包年貨對清楚。對完這一遭，合買這件事才算落到實處。",
+          "next": "渡口・石階（宋二掌櫃）",
+          "draft": false
+        },
+        "li": {
+          "title": "合買帖",
+          "doneLine": "李家阿婆臉色變了，她跑去把話說清楚了。",
+          "currentHint": "李家阿婆臉色變了。去李家門口，把話說清楚。",
+          "draft": true
+        },
+        "sun": {
+          "title": "合買帖",
+          "doneLine": "孫嫂那兒，二斤白麪勻出來了。",
+          "currentHint": "李家要的白麪還差著。去孫嫂的餅攤問問，看能不能先勻二斤白麪。",
+          "draft": true
+        },
+        "show": {
+          "title": "合買帖",
+          "doneLine": "那根刻錯的竹簽，她拿給宋二掌櫃看了。",
+          "currentHint": "那根刻錯的竹簽，還揣在身上。拿去渡口，給宋二掌櫃看看。",
+          "draft": true
+        }
+      }
+    },
+    "vq-hearth": {
+      "tab": "main",
+      "title": "灶邊的帳",
+      "finalLine": "灶邊算完了，小年就在眼前。",
+      "virtual": {
+        "starts_when": {
+          "quest_done": "q-qh-hemai"
+        },
+        "steps": [
+          {
+            "id": "hearth",
+            "done_when": {
+              "flag": "seen.layue-close"
+            }
+          },
+          {
+            "id": "xiaonian",
+            "done_when": {
+              "flag": "nianjie.on"
+            }
+          }
+        ]
+      },
+      "states": {
+        "hearth": {
+          "title": "灶邊的帳",
+          "doneLine": "灶邊那一筆帳，她一項一項算完了。",
+          "currentHint": "合買帖在渡口了了。灶邊還有一段沒算完，等她回去。回阿禾的茅棚，坐到灶邊去。",
+          "draft": true
+        },
+        "xiaonian": {
+          "title": "灶邊的帳",
+          "doneLine": "日子一過，小年到了。",
+          "currentHint": "灶邊算完了。小年還在前頭，日子要再過幾天。茅棚裡有一顆「到了小年。」，按下去，日子就往前走。",
+          "draft": true
+        }
+      }
+    },
+    "q-qh-nianzhong": {
+      "tab": "main",
+      "title": "年終盤點",
+      "finalLine": "這種帳，越平越重。",
+      "states": {
+        "sweep": {
+          "title": "年終盤點",
+          "doneLine": "小年，她去劉大娘家把塵掃了。",
+          "currentHint": "臘月二十三，小年。去劉大娘家門口，幫大娘掃塵。",
+          "draft": true
+        },
+        "tally": {
+          "title": "年終盤點",
+          "doneLine": "回到茅棚，她把自己的東西一樣一樣數了一遍。",
+          "currentHint": "塵掃完了。回茅棚，把自己的東西數一數。",
+          "draft": true
+        },
+        "couplets": {
+          "title": "年終盤點",
+          "doneLine": "周家寫好了春聯，她替鄭大伯領了回來。",
+          "currentHint": "臘月二十五，周家寫春聯。替鄭大伯去周家門口領。",
+          "draft": true
+        },
+        "fu": {
+          "title": "年終盤點",
+          "doneLine": "春聯送到了，她幫大娘貼上了福字。",
+          "currentHint": "春聯送到了。去劉大娘家，幫她貼福字。",
+          "draft": true
+        },
+        "gift_price": {
+          "title": "年終盤點",
+          "doneLine": "雜貨鋪問了布價，把布備下了。",
+          "currentHint": "替大娘備年禮。先去雜貨鋪問問布價。",
+          "draft": true
+        },
+        "gift_sew": {
+          "title": "年終盤點",
+          "doneLine": "針線她不會，請張嬸幫著縫好了。",
+          "currentHint": "針線她不會。去張嬸家，請張嬸幫忙。",
+          "draft": true
+        },
+        "eve": {
+          "title": "年終盤點",
+          "doneLine": "除夕，她在劉大娘家吃了年夜飯。",
+          "currentHint": "除夕。去劉大娘家吃年夜飯。",
+          "draft": true
+        }
+      }
+    },
+    "q-qh-chuyi": {
+      "tab": "main",
+      "title": "初一的粥",
+      "finalLine": "今年吃胖點！",
+      "states": {
+        "congee": {
+          "title": "初一的粥",
+          "doneLine": "正月初一，她在周家喝了粥。",
+          "currentHint": "正月初一，去周家喝粥。去晚了就沒了。",
+          "draft": true
+        },
+        "visits": {
+          "title": "初一的粥",
+          "doneLine": "鄭大伯、張嬸、王家、李家，四家都拜過年了。",
+          "currentHint": "挨家去拜年：鄭大伯、張嬸、王家、李家。下面記著拜過的人家。",
+          "draft": true,
+          "checks": [
+            {
+              "flag": "visit.zheng",
+              "label": "鄭大伯"
+            },
+            {
+              "flag": "visit.zhang",
+              "label": "張嬸"
+            },
+            {
+              "flag": "visit.wang",
+              "label": "王家"
+            },
+            {
+              "flag": "visit.li",
+              "label": "李家"
+            }
+          ],
+          "checkDone": "拜過了",
+          "checkTodo": "還沒去",
+          "variants": [
+            {
+              "when": {
+                "all": [
+                  {
+                    "flag": "visit.zheng"
+                  },
+                  {
+                    "flag": "visit.zhang"
+                  },
+                  {
+                    "flag": "visit.wang"
+                  },
+                  {
+                    "flag": "visit.li"
+                  }
+                ]
+              },
+              "currentHint": "四家都拜過了。茅棚的乾草上還空著，懷裡的東西等著攤開。回茅棚去。"
+            }
+          ]
+        },
+        "open": {
+          "title": "初一的粥",
+          "doneLine": "初五破五，她去幫孫嫂開了市。",
+          "currentHint": "初五破五，孫嫂開市。說好了去幫忙的。",
+          "draft": true
+        },
+        "boat": {
+          "title": "初一的粥",
+          "doneLine": "正月十二，年後頭一趟船到了渡口。",
+          "currentHint": "正月十二，年後頭一趟船到渡口。去渡口迎一迎。",
+          "draft": true
+        }
+      }
+    },
+    "q-qh-dengmi": {
+      "tab": "main",
+      "title": "元宵的燈謎",
+      "finalLine": "有一種帳，越還越長。",
+      "states": {
+        "lantern": {
+          "title": "元宵的燈謎",
+          "doneLine": "正月十五，周家門口的燈點起來了，她看了燈。",
+          "currentHint": "正月十五，周家門口點了燈。去周家門口看燈。",
+          "draft": true
+        },
+        "yuanxiao": {
+          "title": "元宵的燈謎",
+          "doneLine": "元宵，她拿去給了劉大娘。",
+          "currentHint": "元宵還在懷裡。拿去給劉大娘。",
+          "draft": true
+        }
+      }
+    },
+    "vq-year": {
+      "tab": "main",
+      "title": "過了一年",
+      "finalLine": "灶邊那一段播完，一年就過去了。",
+      "virtual": {
+        "starts_when": {
+          "quest_done": "q-qh-dengmi"
+        },
+        "steps": [
+          {
+            "id": "year",
+            "done_when": {
+              "flag": "s5.on"
+            }
+          }
+        ]
+      },
+      "states": {
+        "year": {
+          "title": "過了一年",
+          "doneLine": "灶邊那一段過去，一年就這麼過了。",
+          "currentHint": "元宵的燈謎了了。今天的事辦完了，回茅棚，過一天再說。茅棚裡有一顆「過了一年。」，按下去，就是下一步。",
+          "draft": true
+        }
+      }
+    },
+    "q-s5-road": {
+      "tab": "main",
+      "title": "開春上路",
+      "finalLine": "讓。門房讓過了。能走的這一段，到這裡為止。",
+      "states": {
+        "letter": {
+          "title": "開春上路",
+          "doneLine": "周老爺寫了兩個字，她收好了。",
+          "currentHint": "大娘說，周老爺若肯寫兩個字，帶著。去周家門口。",
+          "draft": true
+        },
+        "food": {
+          "title": "開春上路",
+          "doneLine": "二月初六，雜貨鋪稱了乾糧。",
+          "currentHint": "二月初六，去雜貨鋪稱乾糧。",
+          "draft": true
+        },
+        "farewell": {
+          "title": "開春上路",
+          "doneLine": "出發前，她去劉大娘家辭了行。",
+          "currentHint": "出發前，去劉大娘家。",
+          "draft": true
+        },
+        "fork": {
+          "title": "開春上路",
+          "doneLine": "走到了官道分岔，石頭送到那兒。",
+          "currentHint": "往官道分岔走。石頭送到那裡。翻開「大地圖」，點官道分岔，再按「走過去」。",
+          "draft": true
+        },
+        "stele": {
+          "title": "開春上路",
+          "doneLine": "見了鹿形石碑，轉西。",
+          "currentHint": "順著驛道走，見鹿形石碑轉西。大地圖上點鹿形石碑。",
+          "draft": true
+        },
+        "jizhen": {
+          "title": "開春上路",
+          "doneLine": "半日，到了天鹿山腳集鎮。",
+          "currentHint": "半日到集鎮。大地圖上點天鹿山腳集鎮。",
+          "draft": true
+        },
+        "night": {
+          "title": "開春上路",
+          "doneLine": "夜裡不摸黑，在鹿鳴居屋簷下蹲了一夜。",
+          "currentHint": "別夜裡摸，狗兇。在鹿鳴居屋簷下過一夜。按「屋簷下蹲一夜」。",
+          "draft": true
+        },
+        "gate": {
+          "title": "開春上路",
+          "doneLine": "過了石橋，上坡，聞見鐵味，到了快刀門。",
+          "currentHint": "過石橋，上坡，聞見鐵味就到。大地圖上點快刀門。",
+          "draft": true
+        }
+      }
+    }
+  },
+  "channels": [
+    "private",
+    "public"
+  ]
+}

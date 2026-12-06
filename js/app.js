@@ -937,6 +937,8 @@
     }).catch(() => null);
     // 大地圖第 4 步：「心裡的帳」文案（Yuki 定稿；只在私人頻道開）。
     const loadLog = () => get("world/questlog.copy.json").catch(() => null);
+    // 江湖故事（任務記錄）字表；字表檔不見就沒有按鈕，不影響別的。
+    const loadStory = () => get("world/jianghu.story.json").catch(() => null);
     const loadScene = (src) => src ? get(src) : Promise.resolve(null);
     const loadCatalog = () => get("world/parts/catalog.json").catch(() => null);
     const preloadParts = (catalog) => {
@@ -951,11 +953,11 @@
     };
     return get("world/qinghedu.map.json").then((map) => Promise.all([
       get(map.copy_src), get(map.quests_src), get(map.encounters_src), loadBig(), loadLog(),
-      loadScene(map.scene_src), loadCatalog(),
-    ]).then(([copy, quests, encounters, bigmap, questlog, scene, catalog]) => {
+      loadScene(map.scene_src), loadCatalog(), loadStory(),
+    ]).then(([copy, quests, encounters, bigmap, questlog, scene, catalog, storyData]) => {
       const regionScene = bigmap && bigmap.graph ? loadScene(bigmap.graph.scene_src) : Promise.resolve(null);
       return regionScene.then((regionSceneData) => preloadParts(catalog).then(() => ({
-        map, copy, quests, encounters, bigmap, questlog, scene, catalog, regionScene: regionSceneData,
+        map, copy, quests, encounters, bigmap, questlog, story: storyData, scene, catalog, regionScene: regionSceneData,
       })));
     }))
       .catch((error) => {
@@ -974,6 +976,8 @@
       out.questlog = { ...out.questlog, reminders: { ...out.extraReminders, ...(out.questlog.reminders || {}) } };
     }
     delete out.extraReminders;
+    const SY = window.ShanheStory;
+    out.story = SY && SY.enabled(world.story, channel, window.location.search) ? world.story : null;
     return out;
   }
 

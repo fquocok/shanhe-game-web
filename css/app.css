@@ -1517,3 +1517,52 @@ body { min-height: 100dvh; }
   clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
   vertical-align: middle;
 }
+
+/* 江湖故事（任務記錄）：沿用「心裡的帳」的紙面，加分頁、眼下一步、做完的故事句 */
+.world-story-btn { font-family: var(--font-kai); }
+.world-story-paper {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: min(86vh, 40rem);
+}
+.story-tabs { display: flex; gap: 0.3rem; margin: 0 0 0.5rem; border-bottom: 1px solid rgba(42, 35, 32, 0.25); }
+.story-tab {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.story-tab.is-on { color: var(--seal, #8b2a22); border-bottom-color: var(--seal, #8b2a22); }
+.story-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 0.15rem; }
+.story-quest { margin: 0 0 0.9rem; line-height: 1.6; }
+.story-quest-name { margin: 0.2rem 0 0.4rem; font-size: 1.05rem; font-weight: 400; color: var(--seal, #8b2a22); }
+.story-quest.is-done { margin: 0 0 0.2rem; }
+.story-quest summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.story-quest summary::marker { color: var(--seal, #8b2a22); }
+.story-quest summary strong { font-weight: 400; font-size: 1rem; }
+.story-group { margin: 0.8rem 0 0.2rem; font-size: 0.85rem; color: var(--seal, #8b2a22); font-weight: 400; }
+.story-steps { list-style: none; margin: 0; padding: 0; }
+.story-step { margin: 0 0 0.5rem; padding-left: 0.7rem; border-left: 2px solid rgba(42, 35, 32, 0.2); }
+.story-step p { margin: 0; }
+.story-step.is-done .story-line { font-size: 0.9rem; opacity: 0.78; }
+.story-step.is-now { padding: 0.45rem 0.6rem; border-left: 3px solid var(--seal, #8b2a22); background: rgba(139, 42, 34, 0.07); }
+.story-now-tag { display: inline-block; margin: 0 0 0.15rem; font-size: 0.75rem; color: var(--seal, #8b2a22); letter-spacing: 0.1em; }
+.story-hint { font-size: 0.95rem; }
+.story-wait { margin: 0 0 0.25rem; font-size: 0.85rem; color: var(--seal, #8b2a22); }
+.story-summary { margin: 0 0 0.5rem; font-size: 0.88rem; opacity: 0.85; }
+.story-final { margin: 0.2rem 0 0; font-size: 0.88rem; opacity: 0.78; text-align: right; }
+.story-checks { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+.story-checks li { font-size: 0.82rem; padding: 0.1rem 0.45rem; border: 1px solid rgba(42, 35, 32, 0.3); border-radius: 3px; }
+.story-checks li.is-done { opacity: 0.55; }
+.story-check-state { margin-left: 0.35rem; color: var(--seal, #8b2a22); }
+.story-checks li.is-done .story-check-state { color: inherit; }
+.story-empty { margin: 0.6rem 0; font-size: 0.95rem; opacity: 0.85; line-height: 1.7; }
+.story-draft { margin: 0.3rem 0 0; font-size: 0.72rem; opacity: 0.6; text-align: center; }
+.story-draft[hidden] { display: none; }
