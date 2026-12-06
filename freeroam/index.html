@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>山河武俠・自由走動試走</title>
+<style>
+  html,body{margin:0;height:100%;background:#e9e4d6;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;font-family:"Noto Serif TC","PingFang TC",serif}
+  canvas{display:block;width:100vw;height:100vh;height:100dvh}
+  #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 0;display:flex;justify-content:space-between;pointer-events:none;color:#2b2a27;font-size:14px}
+  #hud span{background:rgba(233,228,214,.8);padding:3px 8px;border:1px solid #2b2a27}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="place">青禾渡</span><span>自由走動試走</span></div>
+<script>
+/*
+ * 山河武俠「自由走動」試走（獨立頁）。
+ * 不讀、不寫主遊戲存檔，不註冊 service worker，不改現有流程。
+ * 範圍：一個火柴人（站、走、轉身）、地圖比螢幕大、點地面／拖曳／WASD／方向鍵、鏡頭跟隨、擋路碰撞。
+ * 沒有怪、沒有戰鬥、沒有劇情。
+ * 之後可接：把現有地圖點與路當成位置層、走到範圍再觸發、碰到再進戰鬥、另存人物位置。此頁未實作。
+ */
+(() => {
+"use strict";
+const W = 2400, H = 1600;           // 世界大小（比螢幕大）
+const R = 11;                        // 人物碰撞半徑
+const SPEED = 150;                   // 每秒像素
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const INK = "#2b2a27", PAPER = "#e9e4d6", GROUND = "#dcd5bf", WATER = "#a9bcc0", ROOF = "#7a6a58", WALL = "#cfc4a8", ROCK = "#9a968a";
+
+// ---- 障礙：rect{x,y,w,h} 擋人；circle{x,y,r}；water 也是 rect（水邊擋）。橋是水中留的缺口。
+const obstacles = [];
+const rect = (x,y,w,h,kind) => obstacles.push({t:"r",x,y,w,h,kind});
+const circ = (x,y,r,kind) => obstacles.push({t:"c",x,y,r,kind});
+// 世界邊界牆
+rect(-50,-50,W+100,50); rect(-50,H,W+100,50); rect(-50,-50,50,H+100); rect(W,-50,50,H+100);
+// 河：由上到下一條，中間留一座石橋（y 760~840）
+rect(1100,0,160,760,"water"); rect(1100,840,160,H-840,"water");
+// 房子（青禾渡渡口邊）
+rect(300,260,200,130,"house"); rect(620,200,160,120,"house"); rect(380,560,180,120,"house"); rect(760,480,140,110,"house");
+rect(1450,300,220,140,"house"); rect(1800,620,200,130,"house");
+// 石頭、樹叢（圓）
+[[240,900],[300,1020],[560,1180],[900,980],[980,1300],[1500,1000],[1620,1180],[1900,1100],[2100,380],[1380,640],[820,720],[700,1400]].forEach(p=>circ(p[0],p[1],26+(p[0]%3)*6,"rock"));
+// 水塘（左下小塘）
+rect(120,1280,260,170,"water");
+
+// ---- 狀態
+const me = {x:700,y:820,vx:0,vy:0,dir:"down",prevDir:"down",turn:0,walk:0,moving:false};
+let target = null, vw = 0, vh = 0, dpr = 1, cam = {x:0,y:0};
+const keys = {};
+
+function resize(){
+  dpr = Math.min(window.devicePixelRatio||1, 2);
+  vw = innerWidth; vh = innerHeight;
+  cv.width = vw*dpr; cv.height = vh*dpr;
+}
+addEventListener("resize", resize); resize();
+
+// ---- 碰撞：把圓推出所有障礙（可沿牆滑動）
+function pushOut(px,py){
+  for (const o of obstacles){
+    if (o.t==="r"){
+      const cx = Math.max(o.x, Math.min(px, o.x+o.w)), cy = Math.max(o.y, Math.min(py, o.y+o.h));
+      let dx = px-cx, dy = py-cy, d2 = dx*dx+dy*dy;
+      if (d2 < R*R){
+        if (d2 > 1e-6){ const d=Math.sqrt(d2); px = cx+dx/d*R; py = cy+dy/d*R; }
+        else { // 圓心在矩形內：往最近邊推出
+          const l=px-o.x, r=o.x+o.w-px, t=py-o.y, b=o.y+o.h-py, m=Math.min(l,r,t,b);
+          if (m===l) px=o.x-R; else if (m===r) px=o.x+o.w+R; else if (m===t) py=o.y-R; else py=o.y+o.h+R;
+        }
+      }
+    } else {
+      const dx=px-o.x, dy=py-o.y, d=Math.hypot(dx,dy), min=o.r+R;
+      if (d<min){ if (d>1e-6){ px=o.x+dx/d*min; py=o.y+dy/d*min; } else px=o.x+min; }
+    }
+  }
+  return [px,py];
+}
+function blockedAt(px,py){ const q=pushOut(px,py); return Math.hypot(q[0]-px,q[1]-py)>0.5; }
+
+// ---- 輸入
+function screenToWorld(sx,sy){ return {x:sx+cam.x, y:sy+cam.y}; }
+let dragging = false;
+function setTarget(e){ const p = screenToWorld(e.clientX,e.clientY); target = {x:p.x,y:p.y,t:0}; }
+cv.addEventListener("pointerdown", e=>{ dragging=true; cv.setPointerCapture(e.pointerId); setTarget(e); });
+cv.addEventListener("pointermove", e=>{ if (dragging) setTarget(e); });
+cv.addEventListener("pointerup", ()=>{ dragging=false; });
+cv.addEventListener("pointercancel", ()=>{ dragging=false; });
+addEventListener("keydown", e=>{ keys[e.key.toLowerCase()] = true; if (e.key.startsWith("Arrow")) e.preventDefault(); });
+addEventListener("keyup", e=>{ keys[e.key.toLowerCase()] = false; });
+
+function faceOf(dx,dy){ return Math.abs(dx)>Math.abs(dy) ? (dx<0?"left":"right") : (dy<0?"up":"down"); }
+
+function update(dt){
+  let ix = (keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  let iy = (keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  let dx=0, dy=0;
+  if (ix||iy){ target=null; const l=Math.hypot(ix,iy); dx=ix/l; dy=iy/l; }
+  else if (target){
+    const tx=target.x-me.x, ty=target.y-me.y, d=Math.hypot(tx,ty);
+    if (d<4){ target=null; } else { dx=tx/d; dy=ty/d; }
+  }
+  me.moving = (dx||dy) ? true : false;
+  if (me.moving){
+    const nd = faceOf(dx,dy);
+    if (nd!==me.dir){ me.prevDir=me.dir; me.dir=nd; me.turn=0.18; }
+    const step = Math.min(SPEED*dt, 12);
+    const ox=me.x, oy=me.y;
+    let nx = me.x+dx*step, ny = me.y+dy*step;
+    [nx,ny] = pushOut(nx,ny);
+    me.x=Math.max(R,Math.min(W-R,nx)); me.y=Math.max(R,Math.min(H-R,ny));
+    // 點地面走：被擋住幾乎沒前進，就算到了（避免貼牆原地抖）
+    if (target && Math.hypot(me.x-ox,me.y-oy) < step*0.25){ target.t+=dt; if (target.t>0.25) target=null; }
+    me.walk += dt*9;
+  } else me.walk = 0;
+  if (me.turn>0) me.turn=Math.max(0,me.turn-dt);
+  // 鏡頭跟隨（平滑），夾在世界內
+  const cx = Math.max(0,Math.min(W-vw, me.x-vw/2)), cy = Math.max(0,Math.min(H-vh, me.y-vh/2));
+  const k = 1-Math.pow(0.0001,dt);
+  cam.x += (cx-cam.x)*k; cam.y += (cy-cam.y)*k;
+  if (W<vw) cam.x=(W-vw)/2; if (H<vh) cam.y=(H-vh)/2;
+}
+
+// ---- 畫
+function drawStick(){
+  const t = performance.now()/1000, x=me.x, y=me.y;
+  const sw = me.moving ? Math.sin(me.walk) : 0;
+  const bob = me.moving ? Math.abs(Math.sin(me.walk))*-2 : Math.sin(t*2)*-0.8; // 站：輕微呼吸
+  let flip = me.dir==="left" ? -1 : 1;
+  const squash = me.turn>0 ? 1-0.6*Math.sin((me.turn/0.18)*Math.PI) : 1; // 轉身：身子短暫收窄
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle="rgba(43,42,39,.15)"; ctx.beginPath(); ctx.ellipse(0,3,10,4,0,0,7); ctx.fill();
+  ctx.scale(flip*squash,1); ctx.translate(0,bob);
+  ctx.strokeStyle=INK; ctx.lineWidth=2.2; ctx.lineCap="round"; ctx.fillStyle=PAPER;
+  const side = (me.dir==="left"||me.dir==="right");
+  const sx = side ? 3 : 7; // 左右走：手腳前後擺；上下走：左右分開
+  // 腳
+  ctx.beginPath();
+  ctx.moveTo(0,-8); ctx.lineTo(side? sw*7 : -sx, 2 + (side?0:Math.max(0,sw)*-3));
+  ctx.moveTo(0,-8); ctx.lineTo(side?-sw*7 : sx, 2 + (side?0:Math.max(0,-sw)*-3));
+  // 身
+  ctx.moveTo(0,-8); ctx.lineTo(0,-24);
+  // 手
+  ctx.moveTo(0,-22); ctx.lineTo(side?-sw*6 : -sx-1, -13 + (side?0:sw*3));
+  ctx.moveTo(0,-22); ctx.lineTo(side? sw*6 :  sx+1, -13 + (side?0:-sw*3));
+  ctx.stroke();
+  // 頭
+  ctx.beginPath(); ctx.arc(0,-31,7,0,7); ctx.fill(); ctx.stroke();
+  // 臉：下＝兩點，左右＝一點偏前，上＝背面不畫
+  ctx.fillStyle=INK;
+  if (me.dir==="down"){ ctx.fillRect(-3,-32,1.8,1.8); ctx.fillRect(1.5,-32,1.8,1.8); }
+  else if (side){ ctx.fillRect(2.5,-32,1.8,1.8); }
+  ctx.restore();
+}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=GROUND; ctx.fillRect(0,0,vw,vh);
+  ctx.save(); ctx.translate(-Math.round(cam.x),-Math.round(cam.y));
+  // 地面格紋（淡墨點，讓人看得出在動）
+  ctx.fillStyle="rgba(43,42,39,.08)";
+  const gx0=Math.floor(cam.x/80)*80, gy0=Math.floor(cam.y/80)*80;
+  for (let gx=gx0; gx<cam.x+vw+80; gx+=80) for (let gy=gy0; gy<cam.y+vh+80; gy+=80) ctx.fillRect(gx+((gy/80*37)%60),gy+((gx/80*53)%60),3,3);
+  // 石橋（河上缺口）
+  ctx.fillStyle=WALL; ctx.fillRect(1100,760,160,80); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.strokeRect(1100,760,160,80);
+  for (const o of obstacles){
+    if (o.t==="r"){
+      if (o.kind==="water"){ ctx.fillStyle=WATER; ctx.fillRect(o.x,o.y,o.w,o.h); ctx.strokeStyle=INK; ctx.lineWidth=1.5; ctx.strokeRect(o.x,o.y,o.w,o.h); }
+      else if (o.kind==="house"){
+        ctx.fillStyle=WALL; ctx.fillRect(o.x,o.y,o.w,o.h); ctx.fillStyle=ROOF; ctx.fillRect(o.x-8,o.y-8,o.w+16,o.h*0.55);
+        ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.strokeRect(o.x,o.y,o.w,o.h); ctx.strokeRect(o.x-8,o.y-8,o.w+16,o.h*0.55);
+        ctx.fillStyle=INK; ctx.fillRect(o.x+o.w/2-8,o.y+o.h-26,16,26);
+      }
+    } else {
+      ctx.fillStyle=ROCK; ctx.beginPath(); ctx.arc(o.x,o.y,o.r,0,7); ctx.fill(); ctx.strokeStyle=INK; ctx.lineWidth=2; ctx.stroke();
+    }
+  }
+  if (target){ ctx.strokeStyle="rgba(43,42,39,.5)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(target.x,target.y,8,0,7); ctx.stroke(); }
+  drawStick();
+  ctx.restore();
+}
+
+let snap=true;
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05,(now-last)/1000); last = now;
+  if (snap){ snap=false; resize(); cam.x=Math.max(0,Math.min(W-vw,me.x-vw/2)); cam.y=Math.max(0,Math.min(H-vh,me.y-vh/2)); }
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// 給無頭檢查用（不影響遊戲）
+window.__fr = {me, obstacles, W, H, R, blockedAt, setTarget:(x,y)=>{target={x,y,t:0};}, cam};
+})();
+</script>
+</body>
+</html>
