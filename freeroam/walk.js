@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const W = 1000, H = 1500;          // 世界大小（比螢幕大）；地點與零件的位置是百分比，直接換算
-  const R = 11, SPEED = 130, CELL = 20, Z = 0.75;   // Z：畫面縮小一點，多看到一些周圍
+  const R = 12, SPEED = 130, CELL = 20, Z = 0.75, FIG = 2;   // Z：畫面縮小一點；FIG：人物放大，手機上比較看得見
   const ZONE_OPEN = 46, ZONE_BLOCK = 64, SOLID = 30;   // 進入範圍；擋住的地點外圈與實心半徑
   const WATER_Y = H * 0.875;
   const $ = (id) => document.getElementById(id);
@@ -69,8 +69,11 @@
       const meta = catalog && catalog.parts && catalog.parts[p.id];
       if (!meta) continue;
       const h = p.w * meta.h / meta.w, by = p.centered ? p.y + h / 2 : p.y, bx = p.x, w = p.w;
-      if (/^lm_/.test(p.id)) rect(bx - 0.26 * w, by - 0.3 * h, bx + 0.26 * w, by - 14);
-      else if (/^(house_|stall_shed|shed_open)/.test(p.id)) rect(bx - 0.34 * w, by - 0.4 * h, bx + 0.34 * w, by - 14);
+      // 碰撞底邊對齊畫出來的屋腳（by），人在屋前會停在基準線之下（較大的 y），才會畫在房子前面。
+      if (p.id === "lm_qinghedu_ferry") { /* 渡口圖很寬，多半是碼頭與水面，不整塊擋住；水邊另外擋。 */ }
+      else if (/^(lm_wahuang_gate|lm_wang_gate)$/.test(p.id)) rect(bx - 0.2 * w, by - 0.15 * h, bx + 0.2 * w, by);
+      else if (/^(lm_|house_|stall_shed|shed_open)/.test(p.id)) rect(bx - 0.36 * w, by - 0.22 * h, bx + 0.36 * w, by);
+
       else if (/^tree_(leafy|willow)$/.test(p.id)) circ(bx, by - 4, Math.max(10, 0.06 * w));
       else if (/^rock_/.test(p.id)) circ(bx, by - 0.18 * h, 0.3 * w);
       else if (p.id === "bush") circ(bx, by - 0.2 * h, 0.25 * w);
@@ -105,8 +108,18 @@
   // ---- 點地面走：格子上找路，再拉直
   const GW = Math.ceil(W / CELL), GH = Math.ceil(H / CELL);
   let grid = new Uint8Array(GW * GH);
-  function buildGrid() {
-    for (let cy = 0; cy < GH; cy += 1) for (let cx = 0; cx < GW; cx += 1) grid[cy * GW + cx] = blockedAt(cx * CELL + CELL / 2, cy * CELL + CELL / 2) ? 1 : 0;
+  function nearLocked(x, y, allowId) {
+    for (const n of model.nodes) {
+      if (!(n.locked || n.closed) || n.id === allowId) continue;
+      if (Math.hypot(x - n.x, y - (n.y + 16)) < ZONE_BLOCK + 8) return true;
+    }
+    return false;
+  }
+  function buildGrid(allowId) {
+    for (let cy = 0; cy < GH; cy += 1) for (let cx = 0; cx < GW; cx += 1) {
+      const x = cx * CELL + CELL / 2, y = cy * CELL + CELL / 2;
+      grid[cy * GW + cx] = (blockedAt(x, y) || nearLocked(x, y, allowId)) ? 1 : 0;
+    }
   }
   const cellOf = (x, y) => [Math.max(0, Math.min(GW - 1, Math.floor(x / CELL))), Math.max(0, Math.min(GH - 1, Math.floor(y / CELL)))];
   function freeNear(cx, cy) {
@@ -126,7 +139,17 @@
     return true;
   };
   function findPath(sx, sy, tx, ty) {
-    const s0 = freeNear(...cellOf(sx, sy)), g = freeNear(...cellOf(tx, ty));
+    const dest = model.nodes.find((n) => Math.hypot(tx - n.x, ty - (n.y + 16)) < ZONE_BLOCK);
+    buildGrid(dest && (dest.locked || dest.closed) ? dest.id : null);
+    const s0 = freeNear(...cellOf(sx, sy));
+    const cellFree = (c) => c && c[0] >= 0 && c[1] >= 0 && c[0] < GW && c[1] < GH && !grid[c[1] * GW + c[0]];
+    // 目標格子要用真的走得進去的格子（點本身沒擋住，不代表格子中心沒擋住）。優先往南（屋前）。
+    let g = null;
+    for (const [dx, dy] of [[0, 0], [0, 1], [0, 2], [1, 1], [-1, 1], [0, 3], [2, 1], [-2, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const c = cellOf(tx + dx * CELL, ty + dy * CELL);
+      if (cellFree(c)) { g = c; break; }
+    }
+    if (!g) g = freeNear(...cellOf(tx, ty));
     if (!s0 || !g) return null;
     const prev = new Int32Array(GW * GH).fill(-1), q = [s0[1] * GW + s0[0]];
     prev[q[0]] = q[0];
@@ -215,10 +238,26 @@
     }
     return best;
   }
+  function nudgeOut(z) {
+    const tx = z.x, ty = z.y + 16;
+    const tries = [];
+    for (const dist of [ZONE_BLOCK + 24, ZONE_BLOCK + 48, 110, 140]) {
+      tries.push([tx, ty + dist], [tx - 50, ty + dist], [tx + 50, ty + dist], [tx - 90, ty + dist * 0.6], [tx + 90, ty + dist * 0.6]);
+    }
+    let placed = false;
+    for (const [x0, y0] of tries) {
+      const q = pushOut(x0, y0);
+      if (blockedAt(q[0], q[1])) continue;
+      if (Math.hypot(q[0] - tx, q[1] - ty) < ZONE_BLOCK + 16) continue;
+      me.x = q[0]; me.y = q[1]; placed = true; break;
+    }
+    if (!placed) { me.x = tx; me.y = ty + ZONE_BLOCK + 24; const q = pushOut(me.x, me.y); me.x = q[0]; me.y = q[1]; }
+    path = null; target = null;
+  }
   async function enter(z) {
     frozen = true; path = null; target = null;
     try {
-      if (z.locked || z.closed) { await WM().walkTo(z.id); return; }
+      if (z.locked || z.closed) { await WM().walkTo(z.id); nudgeOut(z); lastZone = "~" + z.id; setTimeout(() => { if (lastZone === "~" + z.id) lastZone = zoneAt() && zoneAt().id; }, 800); return; }
       if (z.here) return;
       await WM().walkTo(z.id);
       await sleep(450);
@@ -234,16 +273,17 @@
   // ---- 畫
   function drawStick() {
     const t = performance.now() / 1000, sw = me.moving ? Math.sin(me.walk) : 0;
-    const bob = me.moving ? Math.abs(Math.sin(me.walk)) * -2 : Math.sin(t * 2) * -0.8;
+    const bob = me.moving ? Math.abs(Math.sin(me.walk)) * -2 : Math.sin(t * 2) * -0.8; // 只往上抬，不越過腳線
     const squash = me.turn > 0 ? 1 - 0.6 * Math.sin((me.turn / 0.18) * Math.PI) : 1;
     const side = me.dir === "left" || me.dir === "right", sx = side ? 3 : 7;
     ctx.save(); ctx.translate(me.x, me.y);
-    ctx.fillStyle = "rgba(43,42,39,.18)"; ctx.beginPath(); ctx.ellipse(0, 3, 11, 4, 0, 0, 7); ctx.fill();
-    ctx.scale((me.dir === "left" ? -1 : 1) * squash * 1.5, 1.5); ctx.translate(0, bob);
+    // 影子與腳都停在 me.y（腳線），不畫到基準線下面，避免人在屋後時腳從屋腳漏出來。
+    ctx.fillStyle = "rgba(43,42,39,.18)"; ctx.beginPath(); ctx.ellipse(0, -2, 12, 4, 0, 0, 7); ctx.fill();
+    ctx.scale((me.dir === "left" ? -1 : 1) * squash * FIG, FIG); ctx.translate(0, bob);
     ctx.strokeStyle = "#2b2a27"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.fillStyle = "#e9e4d6";
     ctx.beginPath();
-    ctx.moveTo(0, -8); ctx.lineTo(side ? sw * 7 : -sx, 2 + (side ? 0 : Math.max(0, sw) * -3));
-    ctx.moveTo(0, -8); ctx.lineTo(side ? -sw * 7 : sx, 2 + (side ? 0 : Math.max(0, -sw) * -3));
+    ctx.moveTo(0, -8); ctx.lineTo(side ? sw * 7 : -sx, (side ? 0 : Math.max(0, sw) * -3));
+    ctx.moveTo(0, -8); ctx.lineTo(side ? -sw * 7 : sx, (side ? 0 : Math.max(0, -sw) * -3));
     ctx.moveTo(0, -8); ctx.lineTo(0, -24);
     ctx.moveTo(0, -22); ctx.lineTo(side ? -sw * 6 : -sx - 1, -13 + (side ? 0 : sw * 3));
     ctx.moveTo(0, -22); ctx.lineTo(side ? sw * 6 : sx + 1, -13 + (side ? 0 : -sw * 3));
@@ -265,6 +305,7 @@
   }
   const baseY = (p) => (p.centered ? p.y + p.w * (catalog && catalog.parts[p.id] ? catalog.parts[p.id].h / catalog.parts[p.id].w : 0.7) / 2 : p.y);
 
+  let drawOpts = {};
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#d8cdb4"; ctx.fillRect(0, 0, vw, vh);
@@ -276,9 +317,10 @@
     for (const p of model.parts) if (FAR.test(p.id)) drawPart(p);
     for (const p of model.parts) if (!FAR.test(p.id) && GROUND.test(p.id)) drawPart(p);
     const mid = model.parts.filter((p) => !FAR.test(p.id) && !GROUND.test(p.id) && !NEAR.test(p.id)).map((p) => ({ y: baseY(p), f: () => drawPart(p) }));
-    mid.push({ y: me.y, f: drawStick });
+    if (!drawOpts.skipStick) mid.push({ y: me.y, f: drawStick }); // 用腳線 me.y 跟屋腳比高低：較小的先畫（在後面）
     mid.sort((a, b) => a.y - b.y).forEach((m) => m.f());
     for (const p of model.parts) if (NEAR.test(p.id)) drawPart(p);
+    if (drawOpts.skipLabels) { ctx.restore(); return; }
     // 地點：小點與名稱（名稱是遊戲原本的字）
     ctx.textAlign = "center"; ctx.font = '12px "LXGW WenKai TC","Noto Serif TC",serif';
     for (const n of model.nodes) {
@@ -350,7 +392,65 @@
   requestAnimationFrame(frame);
 
   // 給無頭檢查用（不影響遊戲）
-  window.__fr = { me, model, W, H, R, refresh, blockedAt, findPath,
+  function partGeom(p) {
+    const im = img(p.src), h = (im.naturalWidth ? p.w * im.naturalHeight / im.naturalWidth : p.w);
+    return { x: p.x, w: p.w, h, base: p.centered ? p.y + h / 2 : p.y, top: p.centered ? p.y - h / 2 : p.y - h, id: p.id, src: p.src };
+  }
+  function snapCam() {
+    cam.x = Math.max(0, Math.min(W - vw / Z, me.x - vw / Z / 2));
+    cam.y = Math.max(0, Math.min(H - vh / Z, me.y - vh / Z / 2));
+  }
+  function pickHouse() {
+    const list = model.parts.filter((p) => /^(house_tile|house_tile_side|house_thatch|lm_qinghedu_hut)$/.test(p.id));
+    return list.sort((a, b) => Math.abs(a.x - 520) + Math.abs((a.centered ? a.y : a.y) - 540) - (Math.abs(b.x - 520) + Math.abs(b.y - 540)))[0] || list[0];
+  }
+  function probeDepth(which) {
+    const house = pickHouse();
+    if (!house || !img(house.src).naturalWidth) return { ok: false, reason: "no-house" };
+    const g = partGeom(house);
+    const behind = { x: g.x, y: g.base - Math.max(48, g.h * 0.22) };
+    const front = { x: g.x, y: g.base + 36 };
+    const pos = which === "front" ? front : behind;
+    me.x = pos.x; me.y = pos.y; me.dir = "down"; me.moving = false; me.walk = 0; path = null; target = null;
+    snapCam(); layout();
+    drawOpts = { skipLabels: true, skipStick: true }; draw();
+    const empty = ctx.getImageData(0, 0, cv.width, cv.height);
+    // house alpha on an isolated pass: clear, draw only this part
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.save(); ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    drawPart(house); ctx.restore();
+    const housePx = ctx.getImageData(0, 0, cv.width, cv.height);
+    drawOpts = { skipLabels: true, skipStick: false }; draw();
+    const withF = ctx.getImageData(0, 0, cv.width, cv.height);
+    // figure mask: solid bg + stick
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#00ff00"; ctx.fillRect(0, 0, vw, vh);
+    ctx.save(); ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+    drawStick(); ctx.restore();
+    const fig = ctx.getImageData(0, 0, cv.width, cv.height);
+    // restore normal frame
+    drawOpts = {}; draw();
+    const n = empty.data.length;
+    let leak = 0, figPix = 0, housePix = 0, overlap = 0, visible = 0;
+    for (let i = 0; i < n; i += 4) {
+      const isFig = Math.abs(fig.data[i] - 0) + Math.abs(fig.data[i + 1] - 255) + Math.abs(fig.data[i + 2] - 0) > 40 && fig.data[i + 3] > 8;
+      if (!isFig) continue;
+      figPix += 1;
+      const hA = housePx.data[i + 3];
+      if (hA > 200) {
+        housePix += 1; overlap += 1;
+        // leaked if the composited pixel moved toward the figure (not still the house)
+        const d = Math.abs(withF.data[i] - empty.data[i]) + Math.abs(withF.data[i + 1] - empty.data[i + 1]) + Math.abs(withF.data[i + 2] - empty.data[i + 2]);
+        if (d > 18) leak += 1;
+      } else if (hA < 16) {
+        const d = Math.abs(withF.data[i] - empty.data[i]) + Math.abs(withF.data[i + 1] - empty.data[i + 1]) + Math.abs(withF.data[i + 2] - empty.data[i + 2]);
+        if (d > 18) visible += 1;
+      }
+    }
+    return { ok: true, which, id: house.id, base: g.base, pos, figPix, overlap, leak, visible, w: g.w, h: g.h };
+  }
+  window.__fr = { me, model, W, H, R, refresh, blockedAt, findPath, baseY, partGeom, pickHouse, probeDepth, snapCam,
     goTo: (x, y) => { path = findPath(me.x, me.y, x, y); target = { x, y }; },
     place: (x, y) => { me.x = x; me.y = y; path = null; target = null; }, isFrozen: () => frozen, zoneAt };
 })();
