@@ -10,12 +10,19 @@ const mix = (hex, amt) => { // 往白色混
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 };
 
-const CLOTH = { P: '#3f8f78', E: '#4a4658' };
+const CLOTH = { P: '#3f8f78', E: '#4a4658', C: '#b0703a' };
 const WEAPON = {
   pole:  { len: 0.95, base: -0.22, idle: -62 },
   blade: { len: 0.34, base: 0, idle: -35 },
   bar:   { len: 0.52, base: -0.08, idle: -20 },
   club:  { len: 0.32, base: 0, idle: -30 },
+  sword: { len: 0.5, base: 0, idle: -40 },
+  spear: { len: 0.9, base: -0.25, idle: -65 },
+  staff: { len: 0.8, base: -0.35, idle: -70 },
+  dart:  { len: 0.1, base: 0, idle: 10 },
+  fist:  { len: 0, base: 0, idle: 20 },
+  palm:  { len: 0, base: 0, idle: 20 },
+  none:  { len: 0, base: 0, idle: 30 },
 };
 
 /**
@@ -79,6 +86,11 @@ export function drawFigure(c, p, px, py, s) {
       legA = 0.2;
       break;
     }
+    case 'crouch': { // 阿禾被掃到：蹲低護住懷裡的東西（不倒地）
+      lean = -0.25; armθ = 25; backθ = 40; crouch = s * 0.13; legSpread = 0.6;
+      c.translate(Math.sin((p.now ?? 0) * 30) * s * 0.01, 0);
+      break;
+    }
     case 'dead': { lean = 0.2; armθ = 100; wθ = 60; backθ = 100; break; }
     default: {
       armθ = 70 + Math.sin(p.walk) * 28 * p.walkAmt;
@@ -90,7 +102,8 @@ export function drawFigure(c, p, px, py, s) {
 
   const flash = p.flash ?? 0;
   const ink = flash > 0 ? mix('#2a2118', flash) : INK;
-  const cloth = flash > 0 ? mix(CLOTH[p.team], flash) : CLOTH[p.team];
+  const baseCloth = p.civ ? CLOTH.C : CLOTH[p.team];
+  const cloth = flash > 0 ? mix(baseCloth, flash) : baseCloth;
   c.lineCap = 'round'; c.lineJoin = 'round';
   c.strokeStyle = ink;
 
@@ -135,7 +148,11 @@ export function drawFigure(c, p, px, py, s) {
   c.lineWidth = lw * 0.9;
   c.beginPath(); c.arc(head.x, head.y, hr, 0, Math.PI * 2); c.fill(); c.stroke();
   c.lineWidth = lw * 0.7;
-  if (p.lead) { // 髮髻
+  if (p.civ) { // 阿禾：兩條小辮
+    c.fillStyle = ink;
+    c.beginPath(); c.arc(head.x - hr * 0.9, head.y + hr * 0.2, hr * 0.28, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(head.x - hr * 0.3, head.y - hr * 0.95, hr * 0.3, 0, Math.PI * 2); c.fill();
+  } else if (p.lead) { // 髮髻
     c.beginPath(); c.arc(head.x - hr * 0.2, head.y - hr * 1.1, hr * 0.35, 0, Math.PI * 2); c.fillStyle = ink; c.fill();
   } else if (p.boss) { // 濃眉＋鬍碴
     c.beginPath(); c.moveTo(head.x + hr * 0.1, head.y - hr * 0.2); c.lineTo(head.x + hr * 0.8, head.y - hr * 0.35); c.stroke();
@@ -154,7 +171,11 @@ export function drawFigure(c, p, px, py, s) {
   const hand = arm(armθ);
   c.lineWidth = lw; c.strokeStyle = ink;
   c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(hand.x, hand.y); c.stroke();
-  drawWeapon(c, p, hand, wθ, W, s, lw, ink);
+  if (p.civ) { // 懷裡的包袱
+    const bx = (sh.x + hip.x) / 2 + s * 0.06, by = (sh.y + hip.y) / 2;
+    c.fillStyle = '#e9d7a8'; c.strokeStyle = ink; c.lineWidth = lw * 0.6;
+    c.beginPath(); c.ellipse(bx, by, s * 0.07, s * 0.055, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  } else drawWeapon(c, p, hand, wθ, W, s, lw, ink);
 
   c.restore();
 }
@@ -171,7 +192,27 @@ function drawWeapon(c, p, hand, θ, W, s, lw, ink) {
     c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, s * 0.4, 0, Math.PI * 2); c.fill();
   }
   c.lineCap = 'round';
-  if (p.weapon === 'pole') {
+  if (p.weapon === 'none') return;
+  if (p.weapon === 'fist' || p.weapon === 'palm') {
+    c.fillStyle = ink; c.beginPath(); c.arc(hand.x, hand.y, lw * 1.1, 0, Math.PI * 2); c.fill();
+    return;
+  }
+  if (p.weapon === 'dart') {
+    c.fillStyle = '#cfd6dc'; c.strokeStyle = ink; c.lineWidth = lw * 0.4;
+    c.beginPath(); c.moveTo(b.x + d.x * lw * 2, b.y + d.y * lw * 2); c.lineTo(b.x - d.y * lw, b.y + d.x * lw); c.lineTo(b.x + d.y * lw, b.y - d.x * lw); c.closePath(); c.fill(); c.stroke();
+    return;
+  }
+  if (p.weapon === 'sword') {
+    c.strokeStyle = ink; c.lineWidth = lw * 0.7; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    c.strokeStyle = '#e4eaee'; c.lineWidth = lw * 0.35; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    c.strokeStyle = ink; c.lineWidth = lw * 0.8; c.beginPath(); c.moveTo(hand.x - d.y * lw * 1.4, hand.y + d.x * lw * 1.4); c.lineTo(hand.x + d.y * lw * 1.4, hand.y - d.x * lw * 1.4); c.stroke();
+    return;
+  }
+  if (p.weapon === 'staff') {
+    c.strokeStyle = '#7a5532'; c.lineWidth = lw * 0.9; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+    return;
+  }
+  if (p.weapon === 'pole' || p.weapon === 'spear') {
     c.strokeStyle = '#6b4a2b'; c.lineWidth = lw * 0.85;
     c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
     const t2 = { x: b.x + d.x * s * 0.1, y: b.y + d.y * s * 0.1 };

@@ -14,20 +14,21 @@ let tps = 8, acc = 0, hitstop = 0, shake = 0, now = 0, lastBannerKey = '';
 const SPEEDS = [[5, '慢'], [8, '中'], [13, '快']];
 let speedIdx = 1;
 let debug = false;
+let autoLead = false; // 褚六自動戰鬥（重新開始也保留）
 const later = [];
 const schedule = (sec, fn) => later.push({ t: now + sec, fn });
 
 // ---------- 初始化一場 ----------
 function start() {
-  battle = createBattle({ seed: (Date.now() & 0xffff) || 1 });
+  battle = createBattle({ seed: (Date.now() & 0xffff) || 1, autoLead });
   vis = new Map();
-  fx = { cells: [], bursts: [], floats: [], ghosts: [], arcs: [] };
+  fx = { cells: [], bursts: [], floats: [], ghosts: [], arcs: [], trails: [] };
   ui = { mode: 'move', skill: null, aim: null };
   acc = 0; hitstop = 0; shake = 0;
   for (const u of battle.units.values()) {
     vis.set(u.id, {
       id: u.id, vx: u.x, vy: u.y, queue: [], cur: null, face: u.team === 'P' ? 1 : -1, walk: Math.random() * 6, walkAmt: 0,
-      hpVis: 1, hpTrail: 1, qiVis: u.qi / u.qiMax, flash: 0, hurt: 0, dying: -1, charging: null, pinned: null, seed: Math.random() * 10,
+      hpVis: 1, hpTrail: 1, qiVis: u.qiMax ? u.qi / u.qiMax : 0, crouch: 0, flash: 0, hurt: 0, dying: -1, charging: null, pinned: null, seed: Math.random() * 10,
     });
   }
   $('log').innerHTML = '';
@@ -38,9 +39,16 @@ function start() {
   battle.cfg.autoPause = $('btnAuto').classList.contains('on');
   for (const e of replayInit) onEvent(e);
   replayInit.length = 0;
-  window.__sandbox = { battle, vis, ui, fx, view: () => view, step: (n = 1) => { for (let i = 0; i < n; i++) battle.advance(); }, handleTap, get hitstop() { return hitstop; } };
+  window.__sandbox = { battle, vis, ui, fx, view: () => view, step: (n = 1) => { for (let i = 0; i < n; i++) battle.advance(); }, handleTap, setAuto, get hitstop() { return hitstop; } };
 }
-const replayInit = [{ type: 'log', text: '三對三，十乘七的院場。蔣在對面，手裡拖著一根鐵撬。', cls: '' }];
+const replayInit = [{ type: 'log', text: '十乘七的院場。褚六三人護著阿禾，對面蔣拖著一根鐵撬，身後還有三個人。', cls: '' }];
+function setAuto(on) {
+  autoLead = !!on;
+  battle.setAutoLead(autoLead);
+  if (autoLead) { ui.mode = 'move'; ui.skill = null; ui.aim = null; $('skills').classList.add('hidden'); }
+  banner(autoLead ? '自動戰鬥：褚六自己打、自己閃身（隨時可接手）' : '手動：輪到褚六時由你下指令', 'good', 2);
+  syncButtons();
+}
 
 // ---------- 事件 → 動畫 ----------
 const uname = (id) => battle.units.get(id).name;
@@ -60,11 +68,13 @@ function onEvent(e) {
     }
     case 'move': {
       const v = vis.get(e.id);
-      if (e.kind === 'dodge') {
+      if (e.kind === 'dodge' || e.kind === 'lunge') {
         v.queue.length = 0; v.cur = null;
-        const to = e.path[e.path.length - 1];
-        v.queue.push({ type: 'dash', from: { x: v.vx, y: v.vy }, to, dur: 0.2 });
+        const path = e.path.map((c) => ({ ...c }));
+        path[0] = { x: v.vx, y: v.vy };
+        v.queue.push({ type: 'dash', path, dur: e.kind === 'dodge' ? 0.16 + 0.07 * path.length : 0.16, dodge: e.kind === 'dodge' });
         v.pinned = null;
+        if (e.kind === 'dodge') fx.trails.push({ id: e.id, path: e.path.map((c) => ({ ...c })), t0: now, team: battle.units.get(e.id).team });
       } else v.queue.push({ type: 'walk', path: e.path.map((c) => ({ ...c })), i: 0, f: 0 });
       break;
     }
@@ -76,11 +86,39 @@ function onEvent(e) {
       break;
     }
     case 'autopause': {
-      banner(`${e.skillName}！蔣的紅區罩住了褚六 — 按「輕功閃避」或自己走位`, 'warn', 4);
+      banner(`${e.skillName}！紅區罩住了褚六 — 按「閃身」或自己走位`, 'warn', 4);
       shake = 4;
       break;
     }
     case 'strike': onStrike(e); break;
+    case 'reaction': {
+      const v = vis.get(e.id);
+      floatText('閃身！', v, '#7fd3b4', 0.85, 0.9);
+      schedule(0.18, () => floatText(e.styleName, v, '#f1e6cd', 0.5, 0.8));
+      break;
+    }
+    case 'callout': {
+      const v = vis.get(e.id);
+      floatText('喊招！', v, PAL.gold, 0.95, 1.2);
+      fx.bursts.push({ kind: 'ring', id: e.id, t0: now, dur: 0.6, color: PAL.gold });
+      fx.cells.push({ kind: 'call', cells: battle.pending.get(e.eventId)?.cells ?? [], t0: now, dur: 0.7 });
+      for (const id of e.allies) fx.bursts.push({ kind: 'ring', id, t0: now, dur: 0.5, color: PAL.gold });
+      banner(`阿禾喊招！${battle.units.get(e.actor).name}的紅區描金了`, 'good', 1.8);
+      break;
+    }
+    case 'aheHit': {
+      const v = vis.get(e.id);
+      v.crouch = 1.1;
+      if (e.to) { v.queue.length = 0; v.cur = null; v.queue.push({ type: 'dash', path: [{ x: v.vx, y: v.vy }, e.to], dur: 0.25 }); }
+      schedule(0.15, () => floatText(`「${e.line}」`, v, '#f1e6cd', 0.5, 2.0));
+      break;
+    }
+    case 'distracted': {
+      const v = vis.get(e.id);
+      schedule(0.35, () => floatText('回頭', v, '#c9b48a', 0.55, 1.0));
+      break;
+    }
+    case 'autoLead': syncButtons(); break;
     case 'dodge': {
       const v = vis.get(e.id);
       schedule(0.12, () => {
@@ -124,6 +162,8 @@ function onStrike(e) {
       tv.flash = 1; tv.hurt = 0.35;
       tv.hpVis = h.hpFrac;
       fx.bursts.push({ kind: 'splat', id: h.id, t0: now, dur: 0.35 });
+      const tag = h.pierce ? '透勁' : h.shred ? '破架' : h.marked ? '標記' : h.markBonus ? '準' : e.combo ? '連擊' : '';
+      if (tag) floatText(tag, tv, h.marked || h.markBonus ? '#e88a6a' : '#f1e6cd', 0.6, 0.9);
       if (h.killed) tv.dying = 0;
       if (h.interrupted) tv.charging = null;
       if (h.knockTo) tv.queue.length = 0, (tv.cur = null);
@@ -227,7 +267,7 @@ function buildSkills() {
     const cd = battle.timeline.cooldownOf(u.id, id);
     const dots = '●'.repeat(Math.round(sk.cost / 20)) || '無耗';
     b.disabled = !battle.canUse(u, id) || !battle.leadReady();
-    b.innerHTML = `${sk.name}<small>${cd > 0 ? '調息中' : u.qi < sk.cost ? '內力不足' : dots}</small>`;
+    b.innerHTML = `${sk.name}<small>${cd > 0 ? '調息中' : u.qi < sk.cost ? '內力不足' : [sk.chargeName, dots].filter(Boolean).join('・')}</small>`;
     b.addEventListener('click', () => {
       ui.mode = 'aim'; ui.skill = id; ui.aim = null; buildSkills(); syncButtons();
     });
@@ -252,6 +292,8 @@ $('btnDodge').addEventListener('click', () => {
   syncButtons();
 });
 $('btnRestart').addEventListener('click', start);
+$('btnAutoLead').addEventListener('click', () => setAuto(!autoLead));
+$('btnCall').addEventListener('click', () => { if (battle.playerCallout()) syncButtons(); });
 $('btnAgain').addEventListener('click', start);
 $('btnConfirm').addEventListener('click', confirmAim);
 $('btnCancel').addEventListener('click', () => { ui.mode = 'move'; ui.skill = null; ui.aim = null; $('skills').classList.add('hidden'); syncButtons(); });
@@ -266,7 +308,7 @@ window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventD
 function syncButtons() {
   const u = battle.lead();
   const pb = $('btnPause');
-  pb.textContent = battle.paused ? '▶ 繼續' : '戰術暫停';
+  pb.textContent = battle.paused ? '▶ 繼續' : '暫停';
   pb.classList.toggle('on', battle.paused);
   const th = u && u.alive && battle.isThreatened(u.id);
   const reacts = u ? battle.timeline.unit(u.id).reactions : 0;
@@ -274,7 +316,14 @@ function syncButtons() {
   const db = $('btnDodge');
   db.disabled = !can;
   db.classList.toggle('on', ui.mode === 'dodge');
-  db.innerHTML = ui.mode === 'dodge' ? '再按＝自動選位' : '輕功閃避';
+  db.innerHTML = ui.mode === 'dodge' ? '閃身<small>再按自動選</small>' : '閃身';
+  const a = battle.ahe();
+  const cb = $('btnCall');
+  cb.disabled = !battle.calloutReady();
+  cb.innerHTML = `喊招<small>${!a ? '' : a.muted ? '記帳中' : a.calls > 0 ? '阿禾' : '下一輪'}</small>`;
+  const ab = $('btnAutoLead');
+  ab.classList.toggle('on', autoLead);
+  ab.innerHTML = `${autoLead ? '自動' : '手動'}<small>${autoLead ? '點我接手' : '點我自動'}</small>`;
   $('btnWait').disabled = !battle.leadReady();
   $('btnSkill').classList.toggle('on', !$('skills').classList.contains('hidden'));
   const aiming = ui.mode === 'aim';
@@ -297,8 +346,9 @@ function updateUnit(v, dt) {
   const u = battle.units.get(v.id);
   v.flash = Math.max(0, v.flash - dt * 4);
   v.hurt = Math.max(0, v.hurt - dt);
+  v.crouch = Math.max(0, (v.crouch ?? 0) - dt);
   v.hpTrail += (v.hpVis - v.hpTrail) * Math.min(1, dt * 2.2);
-  v.qiVis += (u.qi / u.qiMax - v.qiVis) * Math.min(1, dt * 5);
+  if (u.qiMax) v.qiVis += (u.qi / u.qiMax - v.qiVis) * Math.min(1, dt * 5);
   if (v.dying >= 0) { v.dying += dt * 1.6; return; }
   if (!u.alive && v.dying < 0 && !v.cur && !v.queue.some((q) => q.type === 'swing')) { /* 等 cb 觸發 dying */ }
   v.anim = 'idle'; v.animT = 0; v.walkAmt = 0;
@@ -324,10 +374,14 @@ function updateUnit(v, dt) {
     } else if (q.type === 'dash') {
       q.t = (q.t ?? 0) + dt / q.dur;
       const k = Math.min(1, q.t), e = k * k * (3 - 2 * k);
-      v.vx = q.from.x + (q.to.x - q.from.x) * e; v.vy = q.from.y + (q.to.y - q.from.y) * e;
+      const P = q.path, segs = P.length - 1;
+      const sp = Math.min(segs - 1e-6, e * segs), si = Math.floor(sp), sf = sp - si;
+      const A = P[si], B = P[si + 1];
+      v.vx = A.x + (B.x - A.x) * sf; v.vy = A.y + (B.y - A.y) * sf;
+      if (k >= 1) { v.vx = P[segs].x; v.vy = P[segs].y; }
       v.anim = 'dash'; v.animT = k;
-      setFace(v, { dx: Math.sign(q.to.x - q.from.x), dy: Math.sign(q.to.y - q.from.y) });
-      if (!q.last || now - q.last > 0.025) { q.last = now; fx.ghosts.push({ id: v.id, x: v.vx, y: v.vy, t0: now, face: v.face }); }
+      setFace(v, { dx: Math.sign(B.x - A.x), dy: Math.sign(B.y - A.y) });
+      if (!q.last || now - q.last > (q.dodge ? 0.02 : 0.03)) { q.last = now; fx.ghosts.push({ id: v.id, x: v.vx, y: v.vy, t0: now, face: v.face }); }
       if (k >= 1) v.cur = null;
     } else if (q.type === 'swing') {
       q.t = (q.t ?? 0) + dt / q.dur;
@@ -366,7 +420,8 @@ function update(dt) {
   fx.cells = fx.cells.filter((c) => now - c.t0 < c.dur + (c.kind === 'declare' ? 0 : 0));
   fx.bursts = fx.bursts.filter((b) => now - b.t0 < b.dur);
   fx.floats = fx.floats.filter((f) => now - f.t0 < f.dur);
-  fx.ghosts = fx.ghosts.filter((g) => now - g.t0 < 0.3);
+  fx.ghosts = fx.ghosts.filter((g) => now - g.t0 < 0.55);
+  fx.trails = fx.trails.filter((g) => now - g.t0 < 0.7);
   fx.arcs = fx.arcs.filter((a) => now - a.t0 < a.dur);
   if (bannerTimer && now > bannerTimer) { $('banner').className = ''; bannerTimer = 0; }
   contextBanner();
@@ -380,8 +435,9 @@ function hud() {
   $('hpFill').style.width = `${Math.max(0, (u.hp / u.hpMax) * 100)}%`;
   $('qiFill').style.width = `${(u.qi / u.qiMax) * 100}%`;
   const tu = battle.timeline.unit(u.id);
-  const key = [tu.reactions, battle.paused, battle.isThreatened(u.id), battle.leadReady() ? 1 : 0, ui.mode, ui.aim?.x, ui.aim?.y, battle.over].join('|');
-  if (key !== lastHudKey) { lastHudKey = key; $('reactPips').textContent = '輕功' + '◆'.repeat(tu.reactions) + '◇'.repeat(tu.reactionMax - tu.reactions); syncButtons(); }
+  const a = battle.ahe();
+  const key = [a?.calls, a?.muted, battle.calloutReady(), autoLead, tu.reactions, battle.paused, battle.isThreatened(u.id), battle.leadReady() ? 1 : 0, ui.mode, ui.aim?.x, ui.aim?.y, battle.over].join('|');
+  if (key !== lastHudKey) { lastHudKey = key; $('reactPips').textContent = '閃身' + '◆'.repeat(tu.reactions) + '◇'.repeat(tu.reactionMax - tu.reactions); syncButtons(); }
 }
 function contextBanner() {
   if (bannerTimer) return;
@@ -391,7 +447,8 @@ function contextBanner() {
   if (battle.paused) { text = battle.pausedBy === 'auto' ? '自動暫停中：可以先下指令，再按「繼續」' : '戰術暫停中（仍可下指令）'; cls = ''; }
   else if (ui.mode === 'dodge') { text = '點亮起的淺綠格閃開'; cls = 'good'; }
   else if (ui.mode === 'aim') { text = SKILLS[ui.skill].aim === 'self' ? `點自己或按「施展」放出〈${SKILLS[ui.skill].name}〉` : SKILLS[ui.skill].shape.type === 'single' ? '點要打的敵人' : ui.aim ? '再點一次同格或按「施展」' : '點一個方向（落點會亮起）'; cls = 'good'; }
-  else if (battle.isThreatened(u.id)) { text = '紅區在腳下！按「輕功閃避」或走位'; cls = 'warn'; }
+  else if (battle.isThreatened(u.id) && !autoLead) { text = '紅區在腳下！按「閃身」或走位'; cls = 'warn'; }
+  else if (autoLead) { text = '自動戰鬥中：褚六自己打（按「手動」接手）'; cls = ''; }
   else if (battle.leadReady()) { text = u.moved ? '已移動：點敵人攻擊、選「招式」或「待機」' : '輪到褚六：點空格移動，點敵人攻擊'; cls = 'good'; }
   const b = $('banner');
   const k = text + cls;
@@ -454,15 +511,37 @@ function hatch(c, x, y, size, a) {
 
 function drawZones(c) {
   const pulse = 0.5 + 0.5 * Math.sin(now * 7);
+  const clk = battle.timeline.clock + (battle.paused ? 0 : acc);
+  // 封路（槍尖前方）
+  for (const z of battle.zones) {
+    if (z.until <= battle.timeline.clock) continue;
+    const ally = z.team === 'P';
+    for (const cell of z.cells) {
+      tilePath(cell.x, cell.y, 4);
+      c.fillStyle = ally ? 'rgba(58,63,92,.16)' : 'rgba(140,40,20,.14)'; c.fill();
+      c.setLineDash([5, 4]); c.strokeStyle = ally ? 'rgba(58,63,92,.8)' : 'rgba(140,40,20,.8)'; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+      const cc = cellCenter(cell.x, cell.y);
+      c.font = `700 ${view.cs * 0.28}px ${FONT}`; c.textAlign = 'center'; c.fillStyle = ally ? 'rgba(58,63,92,.85)' : 'rgba(140,40,20,.85)';
+      c.fillText('封', cc.x, cc.y + view.cs * 0.1);
+    }
+  }
   for (const p of battle.pending.values()) {
-    const prog = Math.min(1, (battle.timeline.clock + acc - p.startTick) / (p.releaseTick - p.startTick));
+    const prog = Math.min(1, (clk - p.startTick) / (p.releaseTick - p.startTick));
+    const mine = battle.units.get(p.actor)?.team === 'P';
     for (const cell of p.cells) {
       tilePath(cell.x, cell.y, 1);
       const a = 0.16 + 0.42 * prog + 0.12 * pulse * prog;
-      c.fillStyle = `rgba(214,70,36,${a})`; c.fill();
+      c.fillStyle = mine ? `rgba(70,110,180,${a * 0.7})` : `rgba(214,70,36,${a})`; c.fill();
       const cc = cellCenter(cell.x, cell.y);
-      hatch(c, cc.x, cc.y, view.cs - 2, 0.12 + 0.3 * prog);
-      c.strokeStyle = `rgba(160,30,14,${0.5 + 0.4 * pulse * prog})`; c.lineWidth = 2; tilePath(cell.x, cell.y, 2); c.stroke();
+      if (!mine) hatch(c, cc.x, cc.y, view.cs - 2, 0.12 + 0.3 * prog);
+      c.strokeStyle = mine ? 'rgba(40,70,140,.8)' : `rgba(160,30,14,${0.5 + 0.4 * pulse * prog})`; c.lineWidth = 2; tilePath(cell.x, cell.y, 2); c.stroke();
+      if (p.called) { c.strokeStyle = PAL.gold; c.lineWidth = 3.5; tilePath(cell.x, cell.y, 3); c.stroke(); }
+    }
+    if (p.castTick < p.releaseTick && clk >= p.castTick) {
+      const k = Math.min(1, (clk - p.castTick) / (p.releaseTick - p.castTick));
+      const o = cellCenter(p.origin.x, p.origin.y), tg = p.aim ? cellCenter(p.aim.x, p.aim.y) : o;
+      const x = o.x + (tg.x - o.x) * k, y = o.y + (tg.y - o.y) * k - Math.sin(k * Math.PI) * view.cs * 0.8;
+      c.fillStyle = PAL.ink; c.beginPath(); c.arc(x, y, Math.max(3, view.cs * 0.07), 0, Math.PI * 2); c.fill();
     }
   }
 }
@@ -497,7 +576,12 @@ function drawOverlays(c) {
     const sk = SKILLS[ui.skill];
     const origin = { x: u.x, y: u.y };
     const show = (cells, a, stroke) => cells.forEach((q) => { tilePath(q.x, q.y, 3); c.fillStyle = `rgba(63,110,170,${a})`; c.fill(); if (stroke) { c.strokeStyle = 'rgba(40,80,140,.9)'; c.lineWidth = 2; c.stroke(); } });
-    if (sk.shape.type === 'single') {
+    if (sk.ranged) {
+      const reach = [];
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const d = Math.abs(x - u.x) + Math.abs(y - u.y); if (d >= sk.ranged.min && d <= sk.ranged.max) reach.push({ x, y }); }
+      show(reach, 0.1, false);
+      if (ui.aim) show(battle.aimCells(ui.skill, ui.aim), 0.4, true);
+    } else if (sk.shape.type === 'single') {
       for (const f of battle.foesOf(u)) if (Math.max(Math.abs(f.x - u.x), Math.abs(f.y - u.y)) <= (sk.reach ?? 1)) show([f], 0.35, true);
     } else if (sk.aim === 'self') show(battle.aimCells(ui.skill, null), 0.35, true);
     else {
@@ -518,12 +602,21 @@ function unitPx(v) { return cellCenter(v.vx, v.vy); }
 
 function drawUnits(c) {
   const order = [...vis.values()].sort((a, b) => unitPx(a).y - unitPx(b).y);
+  // 閃身墨痕
+  for (const tr of fx.trails) {
+    const k = (now - tr.t0) / 0.7;
+    c.save(); c.globalAlpha = 0.55 * (1 - k); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = tr.team === 'P' ? '#3f8f78' : '#4a4658'; c.lineWidth = view.cs * 0.14 * (1 - k * 0.5);
+    c.beginPath();
+    tr.path.forEach((q, i) => { const p = cellCenter(q.x, q.y); const y = p.y + view.cs * 0.1; if (i) c.lineTo(p.x, y); else c.moveTo(p.x, y); });
+    c.stroke(); c.restore();
+  }
   // 殘影（輕功）
   for (const g of fx.ghosts) {
     const u = battle.units.get(g.id), v = vis.get(g.id);
     const p = cellCenter(g.x, g.y);
-    const a = 0.32 * (1 - (now - g.t0) / 0.3);
-    drawFigure(c, { face: g.face, walk: 0, walkAmt: 0, pose: 'dash', alpha: a, team: u.team, weapon: u.weapon, boss: u.boss, lead: u.lead, seed: v.seed, now }, p.x, p.y + view.cs * 0.4, view.cs * 0.92);
+    const a = 0.42 * (1 - (now - g.t0) / 0.55);
+    drawFigure(c, { face: g.face, walk: 0, walkAmt: 0, pose: 'dash', alpha: a, team: u.team, weapon: u.weapon, boss: u.boss, lead: u.lead, civ: u.civ, seed: v.seed, now }, p.x, p.y + view.cs * 0.4, view.cs * 0.92);
   }
   for (const v of order) {
     const u = battle.units.get(v.id);
@@ -546,13 +639,32 @@ function drawUnits(c) {
       c.strokeStyle = PAL.red; c.lineWidth = 5;
       c.beginPath(); c.ellipse(p.x, feet, view.cs * 0.42, view.cs * 0.15, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge); c.stroke();
     }
-    drawFigure(c, { face: v.face, walk: v.walk, walkAmt: v.walkAmt, pose, t, charge, flash: v.flash, alpha: 1, team: u.team, weapon: u.weapon, boss: u.boss, lead: u.lead, seed: v.seed, now }, p.x, feet, s);
+    if (u.civ && v.crouch > 0 && pose !== 'dash') pose = 'crouch';
+    drawFigure(c, { face: v.face, walk: v.walk, walkAmt: v.walkAmt, pose, t, charge, flash: v.flash, alpha: 1, team: u.team, weapon: u.weapon, boss: u.boss, lead: u.lead, civ: u.civ, seed: v.seed, now }, p.x, feet, u.civ ? s * 0.86 : s);
     if (v.dying >= 0 && v.dying > 1) continue;
+    if (u.civ) { // 阿禾：沒有血條，只有名牌和「喊」記號
+      c.font = `700 ${Math.max(10, view.cs * 0.2)}px ${FONT}`; c.textAlign = 'center';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(241,230,205,.9)'; c.fillStyle = '#7a4a1e';
+      c.strokeText(u.name, p.x, feet + view.cs * 0.2); c.fillText(u.name, p.x, feet + view.cs * 0.2);
+      const ready = u.calls > 0 && !u.muted;
+      const ty = feet - s * 0.95;
+      c.beginPath(); c.arc(p.x, ty, view.cs * 0.13, 0, Math.PI * 2);
+      c.fillStyle = ready ? PAL.gold : 'rgba(42,33,24,.25)'; c.fill();
+      c.fillStyle = ready ? PAL.ink : 'rgba(241,230,205,.9)'; c.font = `900 ${view.cs * 0.16}px ${FONT}`; c.fillText('喊', p.x, ty + view.cs * 0.055);
+      if (battle.isThreatened(u.id)) {
+        c.font = `900 ${view.cs * 0.3}px ${FONT}`; c.fillStyle = PAL.red; c.strokeStyle = '#fff'; c.lineWidth = 3;
+        const bounce = Math.abs(Math.sin(now * 8)) * 4;
+        c.strokeText('！', p.x + view.cs * 0.3, ty - bounce); c.fillText('！', p.x + view.cs * 0.3, ty - bounce);
+      }
+      continue;
+    }
     // 血條／內力條／名牌
     const bw = view.cs * 0.62, bx = p.x - bw / 2, by = feet - s * (u.boss ? 1.18 : 1.03) - 4;
     c.fillStyle = 'rgba(42,33,24,.75)'; c.fillRect(bx - 1, by - 1, bw + 2, 7);
     c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(bx, by, bw * v.hpTrail, 5);
     c.fillStyle = u.team === 'P' ? '#4fae8d' : '#d4533a'; c.fillRect(bx, by, bw * v.hpVis, 5);
+    for (let gi = 0; gi < (u.guard ?? 0); gi++) { c.fillStyle = '#8a7a5a'; c.strokeStyle = PAL.ink; c.lineWidth = 1; c.fillRect(bx - 9 - gi * 7, by - 1, 5, 9); c.strokeRect(bx - 9 - gi * 7, by - 1, 5, 9); }
+    if (u.markedUntil > battle.timeline.clock) { c.strokeStyle = '#c8402b'; c.lineWidth = 2; c.beginPath(); c.arc(bx + bw + 8, by + 3, 5, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(bx + bw + 8, by + 3, 1.5, 0, Math.PI * 2); c.stroke(); }
     if (u.qiMax > 0) { c.fillStyle = 'rgba(42,33,24,.6)'; c.fillRect(bx - 1, by + 6, bw + 2, 4); c.fillStyle = '#6f8fc4'; c.fillRect(bx, by + 7, bw * v.qiVis, 2); }
     c.font = `700 ${Math.max(10, view.cs * 0.2)}px ${FONT}`; c.textAlign = 'center';
     c.lineWidth = 3; c.strokeStyle = 'rgba(241,230,205,.9)'; c.fillStyle = PAL.ink;
@@ -579,7 +691,9 @@ function drawUnits(c) {
 function drawEffects(c) {
   for (const f of fx.cells) {
     const k = (now - f.t0) / f.dur;
-    if (f.kind === 'declare') {
+    if (f.kind === 'call') {
+      for (const q of f.cells) { tilePath(q.x, q.y, 2); c.fillStyle = `rgba(240,200,90,${0.6 * (1 - k)})`; c.fill(); }
+    } else if (f.kind === 'declare') {
       for (const q of f.cells) { tilePath(q.x, q.y, 2); c.fillStyle = `rgba(255,220,120,${0.5 * (1 - k)})`; c.fill(); }
     } else {
       const col = f.kind === 'release' ? '255,246,220' : '255,255,255';
@@ -662,7 +776,7 @@ function drawStrip(c) {
       void prog;
     } else {
       const ready = it.eta === 0;
-      c.fillStyle = u.team === 'P' ? '#2f6e5c' : '#4a4658';
+      c.fillStyle = u.civ ? '#b0703a' : u.team === 'P' ? '#2f6e5c' : '#4a4658';
       c.strokeStyle = ready ? PAL.gold : u.lead ? '#e8c36a' : 'rgba(241,230,205,.85)'; c.lineWidth = ready || u.lead ? 3 : 1.5;
       c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
       c.fillStyle = '#fff'; c.font = `700 ${Math.max(11, r * 0.95)}px ${FONT}`; c.fillText(u.short, x, y + r * 0.34);

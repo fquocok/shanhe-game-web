@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f1e6cd">
-<title>山河武俠・走位沙盒 P1</title>
+<title>山河武俠・走位沙盒 P2</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23c8402b%27/%3E%3Ctext x=%2716%27 y=%2724%27 font-size=%2722%27 text-anchor=%27middle%27 fill=%27%23fff%27%3E武%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <header id="top">
-    <b class="title">走位沙盒 <i>P1</i></b>
+    <b class="title">走位沙盒 <i>P2</i></b>
     <span class="grow"></span>
     <button id="btnSpeed" class="mini" title="戰鬥速度">速度 中</button>
     <button id="btnAuto" class="mini on" title="敵人蓄力瞄準褚六時自動暫停">自動暫停 開</button>
     <button id="btnDebug" class="mini" title="顯示測試用數字">數值 關</button>
+    <button id="btnRestart" class="mini">重來</button>
     <button id="btnHelp" class="mini">說明</button>
   </header>
 
@@ -32,27 +33,30 @@
       <div class="card">
         <h3>怎麼玩</h3>
         <p><b>集氣：</b>上方時間軸由左（現在）往右（未來）。綠圈是我方、藍黑圈是敵方，紅菱形是已經宣告、即將落地的招式。</p>
-        <p><b>輪到褚六：</b>金色光圈。點綠色空格移動；點敵人就走過去打；或按「招式」選一招再點方向、按「施展」。不想動就「待機」。</p>
-        <p><b>預警：</b>敵人蓄力時，地上亮起紅區，越紅越近落地。落地時<em>仍站在紅區裡</em>的人才會被打中。</p>
-        <p><b>輕功閃避：</b>人在紅區時，按「輕功閃避」再點亮起的淺綠格（無視控制領域），不算正式回合，但次數有限，會慢慢回復。</p>
-        <p><b>打斷：</b>三繞、天馬繫纜打中蓄力中的人，蓄力就作廢；雜兵的「刺」被打到也會斷。</p>
-        <p><b>戰術暫停：</b>時間停住，仍可下指令。敵人蓄力瞄準褚六時會自動暫停。</p>
+        <p><b>輪到褚六：</b>金色光圈。點綠色空格移動；點敵人就走過去打；或按「招式」選一招再點方向／落點、按「施展」。不想動就「待機」。</p>
+        <p><b>自動／手動：</b>右下角切換。自動時褚六自己走位出招、自己閃身，阿禾也會自己喊招；隨時點格子或按回「手動」就接手。</p>
+        <p><b>七種兵器：</b>劍直刺可斜折、刀扇形削護架、槍貫穿並封路、拳突進擊退、暗器遠處延遲落點留標記、掌慢但透勁、棍繞身或前後掃。招式上寫著蓄力長短。新招名都是暫名。</p>
+        <p><b>預警：</b>敵人蓄力時，地上亮起紅區，越紅越近落地。落地時<em>仍站在紅區裡</em>的人才會被打中。敵人大招蓄力比較久。</p>
+        <p><b>閃身：</b>輕功是每個人的身法：褚六直線竄、老把式折角、刀客原地閃一步。人在紅區時按「閃身」再點淺綠格，不算正式回合，次數有限。隊友會自己閃。</p>
+        <p><b>喊招：</b>阿禾不出手，只躲、看、算。敵人蓄力時按「喊招」，那片紅區描金，罩住的隊友多一次閃身、閃得更早、也更容易打斷。阿禾被紅區掃到不會受傷，只會記一筆帳：這一輪喊不出來，離她最近的隊友回頭護她、慢一拍。</p>
+        <p><b>戰術暫停：</b>時間停住，仍可下指令。手動時，敵人蓄力瞄準褚六會自動暫停。</p>
         <button id="btnHelpClose" class="big go">知道了</button>
       </div>
     </div>
   </div>
 
   <div id="hud">
-    <div class="bars"><span>氣血</span><div class="bar hp"><i id="hpFill"></i></div><span>內力</span><div class="bar qi"><i id="qiFill"></i></div><span id="reactPips" title="輕功插隊次數"></span></div>
+    <div class="bars"><span>氣血</span><div class="bar hp"><i id="hpFill"></i></div><span>內力</span><div class="bar qi"><i id="qiFill"></i></div><span id="reactPips" title="閃身次數"></span></div>
     <div id="skills" class="hidden"></div>
   </div>
 
   <footer id="actions">
-    <button id="btnPause" class="act">戰術暫停</button>
-    <button id="btnDodge" class="act dodge" disabled>輕功閃避</button>
+    <button id="btnPause" class="act">暫停</button>
+    <button id="btnDodge" class="act dodge" disabled>閃身</button>
+    <button id="btnCall" class="act call" disabled>喊招</button>
     <button id="btnSkill" class="act">招式</button>
     <button id="btnWait" class="act">待機</button>
-    <button id="btnRestart" class="act">重新開始</button>
+    <button id="btnAutoLead" class="act auto" title="褚六自動戰鬥開關">手動</button>
   </footer>
 </div>
 <script type="module" src="app.js"></script>

@@ -48,8 +48,9 @@ export function createTimeline({ units, threshold = 100, reactionBudget = 2, rea
         u.overshoot = u.gauge - threshold;
         u.gauge = threshold;
         u.ready = true;
-        // 回合開始：自己的冷卻 −1（只有自己的正式回合會減；REACTION 不碰）
-        for (const k of Object.keys(u.cooldowns)) if (u.cooldowns[k] > 0) u.cooldowns[k] -= 1;
+        // 回合開始：自己的冷卻 −1（只有自己的正式回合會減；REACTION 不碰；被拖慢重滿的那次不重複減）
+        if (u.skipCd) u.skipCd = false;
+        else for (const k of Object.keys(u.cooldowns)) if (u.cooldowns[k] > 0) u.cooldowns[k] -= 1;
         nowReady.push(u);
       }
     }
@@ -99,6 +100,24 @@ export function createTimeline({ units, threshold = 100, reactionBudget = 2, rea
     return { kind: EV.REACTION, tick: clock, actor: id, payload };
   }
 
+  /** 慢一拍：集氣往回退 ticks 個刻度的量（已滿的人退回未滿）。回退回的量。 */
+  function delay(id, ticks) {
+    const u = get(id);
+    if (!u.alive || ticks <= 0) return 0;
+    const amt = u.speed * ticks;
+    if (u.ready) { u.ready = false; u.gauge = threshold - amt; u.skipCd = true; }
+    else u.gauge -= amt;
+    return amt;
+  }
+
+  /** 補一次反應次數（不超過上限）。 */
+  function grantReaction(id, n = 1) {
+    const u = get(id);
+    const before = u.reactions;
+    u.reactions = Math.min(u.reactionMax, u.reactions + n);
+    return u.reactions - before;
+  }
+
   function remove(id) {
     const u = get(id);
     u.alive = false;
@@ -123,7 +142,7 @@ export function createTimeline({ units, threshold = 100, reactionBudget = 2, rea
   }
 
   return {
-    tick, takeTurn, declare, cancelRelease, reaction, remove, setCooldown, cooldownOf, upcoming,
+    tick, takeTurn, declare, cancelRelease, reaction, delay, grantReaction, remove, setCooldown, cooldownOf, upcoming,
     setPaused: (p) => { paused = !!p; },
     isPaused: () => paused,
     get clock() { return clock; },
