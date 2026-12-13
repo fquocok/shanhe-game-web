@@ -10,15 +10,20 @@ export const FLOAT_HANDOFF_BUSY = 0.32; // 排了兩個以上時更快一點，�
 export const FLOAT_FADE = 0.14;      // 加速淡出時的淡出時間（秒）
 export const FLOAT_DEDUP = 0.25;     // 這麼短時間內同一人的同一個字視為重複
 
+// opts（三軌浮字各自一條佇列時用，見 combat-text.js）：nearX／nearY 相鄰範圍、maxQueue、
+// handoff／handoffBusy 有人排隊時的換手時間、fade 加速淡出時間、fadeTail（給了就固定在結尾前這麼多秒開始淡出，否則用 dur×0.7）。
 export function createFloatQueue(opts = {}) {
   const nearX = opts.nearX ?? FLOAT_NEAR_X, nearY = opts.nearY ?? FLOAT_NEAR_Y;
   const maxQueue = opts.maxQueue ?? FLOAT_MAX_QUEUE;
+  const T = { handoff: opts.handoff ?? FLOAT_HANDOFF, handoffBusy: opts.handoffBusy ?? FLOAT_HANDOFF_BUSY, fade: opts.fade ?? FLOAT_FADE, fadeTail: opts.fadeTail ?? null };
+  const start = (item, now) => startItem(item, now, T);
+  const speedUp = (lane, now) => speedUpLane(lane, now, T);
   const lanes = []; // { gx, gy, active, queue: [] }
   const api = {
     lanes,
     /** 排入一個浮字。f = { text, id, gx, gy（畫面上的格座標）, dur, color, size }；回傳 'shown' | 'queued' | 'merged'。 */
     push(f, now) {
-      const item = { text: f.text, id: f.id, color: f.color, size: f.size ?? 1, dur: f.dur ?? 0.9, gx: f.gx, gy: f.gy, queuedAt: now, t0: 0, end: 0, fadeStart: 0 };
+      const item = { ...f, text: f.text, id: f.id, color: f.color, size: f.size ?? 1, dur: f.dur ?? 0.9, gx: f.gx, gy: f.gy, queuedAt: now, t0: 0, end: 0, fadeStart: 0 };
       let lane = lanes.find((l) => l.id === f.id) || lanes.find((l) => Math.abs(l.gx - f.gx) <= nearX && Math.abs(l.gy - f.gy) <= nearY);
       if (!lane) { lane = { id: f.id, gx: f.gx, gy: f.gy, active: null, queue: [] }; lanes.push(lane); }
       lane.gx = f.gx; lane.gy = f.gy;
@@ -46,16 +51,17 @@ export function createFloatQueue(opts = {}) {
   return api;
 }
 
-function start(item, now) {
-  item.t0 = now; item.end = now + item.dur; item.fadeStart = now + item.dur * 0.7;
+function startItem(item, now, T) {
+  item.t0 = now; item.end = now + item.dur;
+  item.fadeStart = T.fadeTail != null ? Math.max(now, item.end - T.fadeTail) : now + item.dur * 0.7;
 }
 // 有人在等：前一個字最晚在「開始後 FLOAT_HANDOFF 秒」（已經顯示更久就是「立刻開始快淡」）換手
-function speedUp(lane, now) {
+function speedUpLane(lane, now, T) {
   const a = lane.active;
   if (!a || !lane.queue.length) return;
-  const total = lane.queue.length >= 2 ? FLOAT_HANDOFF_BUSY : FLOAT_HANDOFF;
-  const end = Math.min(a.end, Math.max(a.t0 + total, now + FLOAT_FADE));
-  a.end = end; a.fadeStart = Math.max(a.t0, Math.min(a.fadeStart, end - FLOAT_FADE));
+  const total = lane.queue.length >= 2 ? T.handoffBusy : T.handoff;
+  const end = Math.min(a.end, Math.max(a.t0 + total, now + T.fade));
+  a.end = end; a.fadeStart = Math.max(a.t0, Math.min(a.fadeStart, end - T.fade));
 }
 
 /** 浮字目前的透明度與彈出縮放（跟 drawFloats 共用，測試也用它）。 */
