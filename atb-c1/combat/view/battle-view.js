@@ -11,7 +11,7 @@ import { resolveLookFor, loadLook } from './look.js';
 // 浮字接力：每人（或畫面上相鄰的人）同時只顯示一個字，前一個淡出消失後下一個才跳出來；水平位置夾在棋盤內不被切掉。
 import { floatLook } from './float-queue.js';
 // 戰鬥字幕三軌（2026-12-14）：招式＝側上方鋸齒喊招氣泡／閃過・招架・破防・打斷＝身側粗字／天賦・狀態＝頭頂接力。三軌各排各的、互不疊。
-import { createCombatText, skillLook, actionLook, channelFont, bubbleSize, layoutCombatText, jaggedBubblePoints, hasDigits, separateRects } from './combat-text.js';
+import { createCombatText, skillRegistry, skillLook, stateLook, channelFont, bubbleSize, layoutCombatText, shoutBubblePoints, hasDigits, separateRects, HEAVY_FRAC, TALENT_FEEDBACK } from './combat-text.js';
 const SKILL_DEF = new Map(SKILL_DEFS.map((s) => [s.skill_id, s]));
 const TRIGGER_TEXT = { on_battle_start: '開戰時', on_declare: '起手時', on_dodge: '閃身時', on_interrupt: '打斷時', on_release: '落招時', on_hit_landed: '命中時', on_hit_taken: '受擊時', on_ally_down: '同伴倒下時', on_callout: '喊招時' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -102,7 +102,7 @@ function attach(b) {
   $('title').textContent = b.encounterName || '戰鬥';
   $('btnWithdraw').classList.toggle('hidden', !b.allowWithdraw);
   vis = new Map();
-  fx = { cells: [], bursts: [], text: createCombatText(), ghosts: [], arcs: [], trails: [] };
+  fx = { cells: [], bursts: [], text: createCombatText({ skills: skillRegistry(SKILLS) }), ghosts: [], arcs: [], trails: [] };
   ui = { mode: 'move', skill: null, aim: null };
   acc = 0; hitstop = 0; shake = 0;
   for (const u of battle.units.values()) {
@@ -177,13 +177,11 @@ function onEvent(e) {
     case 'strike': onStrike(e); break;
     case 'reaction': {
       const v = vis.get(e.id);
-      say('action', '閃身！', v, { tone: 'white' });
-      if (e.styleName) say('skill', e.styleName + '！', v); // 身法名＝招式組氣泡
+      say('閃身！', v); // 狀態組。身法名（直線竄／折角／原地閃一步）只進戰報，不上棋盤。
       break;
     }
     case 'callout': {
       const v = vis.get(e.id);
-      say('skill', '喊招！', v);
       fx.bursts.push({ kind: 'ring', id: e.id, t0: now, dur: 0.6, color: PAL.gold });
       fx.cells.push({ kind: 'call', cells: battle.pending.get(e.eventId)?.cells ?? [], t0: now, dur: 0.7 });
       for (const id of e.allies) fx.bursts.push({ kind: 'ring', id, t0: now, dur: 0.5, color: PAL.gold });
@@ -194,19 +192,17 @@ function onEvent(e) {
       const v = vis.get(e.id);
       v.crouch = 1.1;
       if (e.to) { v.queue.length = 0; v.cur = null; v.queue.push({ type: 'dash', path: [{ x: v.vx, y: v.vy }, e.to], dur: 0.25 }); }
-      schedule(0.15, () => say('skill', `「${e.line}」`, v, { dur: 1.4 }));
+      // 阿禾的台詞只進戰報（上方綠色橫幅與底下戰報已經有了），不上棋盤。
       break;
     }
     case 'distracted': {
-      const v = vis.get(e.id);
-      schedule(0.35, () => say('status', '回頭', v, { color: '#c9b48a', size: 0.55, dur: 1.0 }));
-      break;
+      break; // 「回頭」只進戰報
     }
     case 'autoLead': syncButtons(); break;
     case 'dodge': {
       const v = vis.get(e.id);
       schedule(0.12, () => {
-        say('action', '閃過！', v, { tone: 'white' });
+        say('閃過！', v);
         fx.bursts.push({ kind: 'ring', id: e.id, t0: now, dur: 0.5, color: PAL.gold });
       });
       break;
@@ -214,7 +210,7 @@ function onEvent(e) {
     case 'interrupt': {
       const v = vis.get(e.id);
       v.charging = null;
-      say('action', '打斷！', v, { tone: 'red' });
+      say('打斷！', v);
       fx.bursts.push({ kind: 'ring', id: e.id, t0: now, dur: 0.5, color: PAL.red });
       hitstop = Math.max(hitstop, 0.08);
       break;
@@ -231,7 +227,8 @@ function onEvent(e) {
     case 'pause': syncButtons(); break;
     case 'talent': {
       const v = vis.get(e.id);
-      say('status', '〔' + e.name + '〕', v, { color: PAL.gold, size: 0.75, dur: 1.4 });
+      say('〔' + e.name + '〕', v);
+      if (TALENT_FEEDBACK[e.talentId]) say(TALENT_FEEDBACK[e.talentId], v);
       fx.bursts.push({ kind: 'ring', id: e.id, t0: now, dur: 0.7, color: PAL.gold });
       if (e.target && e.target !== e.id) fx.bursts.push({ kind: 'ring', id: e.target, t0: now, dur: 0.7, color: PAL.gold });
       const chip = $('party').querySelector('[data-unit="' + e.id + '"]');
@@ -244,8 +241,9 @@ function onEvent(e) {
 function onStrike(e) {
   const att = vis.get(e.actor);
   att.charging = null;
-  // 一招喊一次：每次出招（含貼身連擊的第二下）都在出招者側上方彈一個鋸齒氣泡，同一人連續出招就一個接一個喊。
-  if (e.skillName) say('skill', (e.combo ? '連招・' : '') + e.skillName + '！', att);
+  // 一招喊一次：每次正式出招（含貼身連擊的第二下）都在出招者側上方彈一個氣泡，同一人連續出招就一個接一個喊。
+  // 蓄力的紅牌（charging）在上一行已經收掉，所以招名不會同一刻在頭頂跟氣泡各出現一次。普攻「順手一擊」分類成 log_only，不會上棋盤。
+  if (e.skillName) say((e.combo ? '連招・' : '') + e.skillName + '！', att);
   const sdx = e.facing;
   const doImpact = () => {
     fx.cells.push({ kind: e.locked ? 'release' : 'hit', cells: e.cells, t0: now, dur: 0.38, shape: e.shape });
@@ -257,10 +255,14 @@ function onStrike(e) {
       tv.flash = 1; tv.hurt = 0.35;
       tv.hpVis = h.hpFrac;
       fx.bursts.push({ kind: 'splat', id: h.id, t0: now, dur: 0.35 });
-      if (h.shred) say('action', '破防！', tv, { tone: 'red' });
-      const tag = h.pierce ? '透勁' : h.marked ? '標記' : h.markBonus ? '準' : '';
-      if (tag) say('status', tag, tv, { color: h.marked || h.markBonus ? '#e88a6a' : '#f1e6cd', size: 0.6, dur: 0.9 });
-      if (h.knockTo) say('status', '擊退', tv, { color: '#e8a14a', size: 0.6, dur: 0.9 });
+      // 狀態組（身側）：破防／標記／擊退；回饋組（頭頂）：透勁／重創／護架穩。普通命中不噴字，只有血條與受擊抖動。
+      if (h.shred) say('破防！', tv);
+      if (h.marked) say('標記', tv);
+      if (h.knockTo) say('擊退', tv);
+      const tu = battle.units.get(h.id);
+      if (h.pierce) say('透勁！', tv);
+      else if (tu && tu.hpMax && h.dmg / tu.hpMax >= HEAVY_FRAC) say('重創！', tv);
+      if (h.braced) say('護架穩', tv);
       if (h.killed) tv.dying = 0;
       if (h.interrupted) tv.charging = null;
       if (h.knockTo) tv.queue.length = 0, (tv.cur = null);
@@ -272,11 +274,12 @@ function onStrike(e) {
   void sdx;
 }
 
-// channel：'skill'（鋸齒喊招氣泡）／'action'（身側粗字）／'status'（頭頂天賦與狀態）。含數字的字一律不顯示。
-function say(channel, text, v, o = {}) {
-  if (!text || hasDigits(text)) return;
+// 所有戰鬥字幕的唯一入口：由 combat-text.js 分類（skill／state／feedback／log_only）再排進對應那組。
+// log_only（身法名、普攻、台詞、零碎字）與含數字的字一律不上棋盤。
+function say(text, v) {
+  if (!text || hasDigits(text)) return 'blocked';
   const p = cellCenter(v.vx, v.vy); // 以畫面上的格計算「相鄰」（手機轉直向時左右上下會換）
-  fx.text.push(channel, { text, id: v.id, gx: p.x / view.cs, gy: p.y / view.cs, dur: o.dur, color: o.color ?? '#f1e6cd', size: o.size ?? 1, tone: o.tone, seed: Math.random() * 1000 + 1 }, now);
+  return fx.text.say(text, { id: v.id, gx: p.x / view.cs, gy: p.y / view.cs }, now);
 }
 
 // ---------- 版面 ----------
@@ -870,78 +873,81 @@ function drawEffects(c) {
   }
 }
 
-// 三軌字幕：同一個人身上的三軌由 layoutCombatText 一次排好（頭頂 C → 側上 A → 身側 B），全部夾在棋盤範圍內。
+// 三組字幕：同一個人身上的三組由 layoutCombatText 一次排好（頭頂回饋 → 側上技能 → 身側狀態），全部夾在棋盤範圍內。
 function textBounds() {
   return { x0: Math.max(0, view.ox), x1: Math.min(view.W, view.ox + view.cs * view.cols), y0: view.SH + 2, y1: Math.min(view.H, view.oy + view.cs * view.rows) };
 }
 function drawCombatText(c) {
   const cs = view.cs, B = textBounds();
   const byUnit = new Map();
-  for (const ch of ['status', 'skill', 'action']) for (const f of fx.text.visible(ch)) { if (!byUnit.has(f.id)) byUnit.set(f.id, {}); byUnit.get(f.id)[ch] = f; }
-  const fS = channelFont('skill', cs), fA = channelFont('action', cs);
+  for (const ch of ['feedback', 'skill', 'state']) for (const f of fx.text.visible(ch)) { if (!byUnit.has(f.id)) byUnit.set(f.id, {}); byUnit.get(f.id)[ch] = f; }
+  const fS = channelFont('skill', cs);
   const jobs = [];
   for (const [id, set] of byUnit) {
     const v = vis.get(id); if (!v) continue;
     const p = unitPx(v);
-    const st = set.status, sk = set.skill, ac = set.action;
-    const fSt = channelFont('status', cs, st ? st.size : 0.75);
+    const fb = set.feedback, sk = set.skill, st = set.state;
+    const fFb = channelFont('feedback', cs, fb ? fb.size : 0.72), fSt = channelFont('state', cs, st ? st.size : 1);
     // 量字寬（版面用「最大彈出倍率」的大小預留，彈到最大也不會被切邊）
-    c.font = '900 ' + fSt + 'px ' + FONT; const wSt = st ? (c.measureText(st.text).width + 8) * 1.2 : 0;
+    c.font = '900 ' + fFb + 'px ' + FONT; const wFb = fb ? (c.measureText(fb.text).width + 8) * 1.2 : 0;
     c.font = '900 ' + fS + 'px ' + FONT; const kb = bubbleSize(sk ? c.measureText(sk.text).width : 0, fS);
-    c.font = '900 ' + fA + 'px ' + FONT; const wA = ac ? (c.measureText(ac.text).width + fA * 0.5) * 1.35 : 0;
-    const rise = st ? floatLook(st, now).k * cs * 0.35 : 0;
-    const L = layoutCombatText(p, cs, B, { status: { w: wSt, h: fSt * 1.25 }, skill: { w: kb.w * 1.09, h: kb.h * 1.09 }, action: { w: wA, h: fA * 1.4 } }, rise);
-    jobs.push({ p, st, sk, ac, L, fSt });
+    c.font = '900 ' + fSt + 'px ' + FONT; const wSt = st ? (c.measureText(st.text).width + fSt * 0.5) * 1.35 : 0;
+    const rise = fb ? floatLook(fb, now).k * cs * 0.35 : 0;
+    const L = layoutCombatText(p, cs, B, { feedback: { w: wFb, h: fFb * 1.25 }, skill: { w: kb.w * 1.09, h: kb.h * 1.09 }, state: { w: wSt, h: fSt * 1.4 } }, rise);
+    jobs.push({ p, fb, sk, st, L, fFb, fSt });
   }
-  // 相鄰兩個人的字幕也互相躲開：先放所有頭頂字，再放氣泡，最後放粗字；撞到就往旁邊／上下挪。
+  // 相鄰兩個人的字幕也互相躲開：先放所有頭頂字，再放氣泡，最後放狀態字；撞到就往旁邊／上下挪。
   const items = [];
-  for (const j of jobs) if (j.st) items.push({ r: j.L.status, dir: -1 });
+  for (const j of jobs) if (j.fb) items.push({ r: j.L.feedback, dir: -1 });
   for (const j of jobs) if (j.sk) { const r = j.L.skill; items.push({ r, dir: -1, alt: { ...r, x: Math.min(B.x1 - 3 - r.w, Math.max(B.x0 + 3, 2 * j.p.x - r.x - r.w)) } }); }
-  for (const j of jobs) if (j.ac) { const r = j.L.action; items.push({ r, dir: 1, alt: { ...r, x: Math.min(B.x1 - 3 - r.w, Math.max(B.x0 + 3, 2 * j.p.x - r.x - r.w)) } }); }
+  for (const j of jobs) if (j.st) items.push({ r: j.L.state, dir: 1, alt: { ...j.L.state, x: Math.min(B.x1 - 3 - j.L.state.w, Math.max(B.x0 + 3, 2 * j.p.x - j.L.state.x - j.L.state.w)) } });
   separateRects(items, B, Math.max(3, cs * 0.08));
   for (const j of jobs) {
-    if (j.st) drawStatusText(c, j.st, j.L.status, j.fSt);
+    if (j.fb) drawFeedbackText(c, j.fb, j.L.feedback, j.fFb);
     if (j.sk) drawShoutBubble(c, j.sk, j.L.skill, fS);
-    if (j.ac) drawActionStamp(c, j.ac, j.L.action, fA);
+    if (j.st) drawStateStamp(c, j.st, j.L.state, j.fSt);
   }
 }
-function drawStatusText(c, f, r, font) {
+// 回饋組：頭頂上飄，字色＝朱紅（重創／透勁）或青綠（回氣／護架穩），墨線描邊。
+function drawFeedbackText(c, f, r, font) {
   const { pop, alpha } = floatLook(f, now);
   c.save(); c.globalAlpha = alpha;
   c.translate(r.x + r.w / 2, r.y + r.h * 0.82); c.scale(pop, pop);
   c.font = '900 ' + font + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   c.lineJoin = 'round'; c.lineWidth = Math.max(4, font * 0.24); c.strokeStyle = PAL.ink; c.strokeText(f.text, 0, 0);
-  c.fillStyle = f.color; c.fillText(f.text, 0, 0);
+  c.fillStyle = f.style ? f.style.fill : '#f1e6cd'; c.fillText(f.text, 0, 0);
   c.restore();
 }
+// 技能組：小巧宣紙微尖氣泡（#fbf6ea 底、1.8px 墨線，尾巴尖指向出招者）。
 function drawShoutBubble(c, f, r, font) {
   const { scale, alpha } = skillLook(f, now);
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   const inner = { x: cx - r.w / 2 / 1.09, y: cy - r.h / 2 / 1.09, w: r.w / 1.09, h: r.h / 1.09 }; // 預留的 1.09 倍是給彈出用的
-  const pts = jaggedBubblePoints(inner, r.tip, f.seed, Math.max(12, Math.min(22, Math.round(inner.w / font * 3.2))));
+  const pts = shoutBubblePoints(inner, r.tip);
   c.save(); c.globalAlpha = alpha;
   c.translate(cx, cy); c.scale(scale, scale); c.translate(-cx, -cy);
   c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath();
   c.fillStyle = '#fbf6ea'; c.fill();
-  c.lineJoin = 'miter'; c.miterLimit = 6; c.lineWidth = Math.max(2, font * 0.14); c.strokeStyle = '#1f1914'; c.stroke();
+  c.lineJoin = 'miter'; c.miterLimit = 4; c.lineWidth = 1.8; c.strokeStyle = '#1f1914'; c.stroke();
   c.font = '900 ' + font + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillStyle = '#1f1914'; c.fillText(f.text, cx, cy + font * 0.04);
   c.restore();
 }
-function drawActionStamp(c, f, r, font) {
-  const { scale, alpha } = actionLook(f, now);
+// 狀態組：身側粗字。防禦＝白字墨邊；破招／異常＝彩色字＋墨線外框＋宣紙內框；天賦＝金字墨邊。
+function drawStateStamp(c, f, r, font) {
+  const { scale, alpha } = stateLook(f, now);
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const st = f.style || { fill: '#fffdf6', paper: false };
   c.save(); c.globalAlpha = alpha;
   c.translate(cx, cy); c.scale(scale, scale);
   c.font = '900 ' + font + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  if (f.tone === 'red') { // 破防／打斷：朱紅字＋墨線外框＋宣紙內框（雙描邊）
+  if (st.paper) {
     c.lineWidth = Math.max(6, font * 0.42); c.strokeStyle = '#1f1914'; c.strokeText(f.text, 0, 0);
     c.lineWidth = Math.max(3, font * 0.2); c.strokeStyle = '#fbf6ea'; c.strokeText(f.text, 0, 0);
-    c.fillStyle = '#c83226'; c.fillText(f.text, 0, 0);
-  } else { // 閃過／招架／閃身：白字粗墨邊
+  } else {
     c.lineWidth = Math.max(5, font * 0.3); c.strokeStyle = '#1f1914'; c.strokeText(f.text, 0, 0);
-    c.fillStyle = '#fffdf6'; c.fillText(f.text, 0, 0);
   }
+  c.fillStyle = st.fill; c.fillText(f.text, 0, 0);
   c.restore();
 }
 
