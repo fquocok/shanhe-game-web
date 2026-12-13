@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_QUEST_V0_1",
+  "enabled": true,
+  "note": "大地圖第 5 步「開春上路」任務邏輯（〔正文〕第 39–41 章）。提示字在 step5.leave.copy.json（Yuki 定稿）。前三步在青禾渡區域圖（target_node），後五步在大地圖（target_region）。ready_when 沒到就是等日子，要去阿禾的茅棚。",
+  "quests": [
+    {
+      "id": "q-s5-road",
+      "starts_when": {
+        "flag": "s5.on"
+      },
+      "steps": [
+        { "id": "letter", "target_node": "qh-zhou", "done_when": { "flag": "s5.letter" } },
+        { "id": "food", "target_node": "qh-shop", "ready_when": { "all": [ { "season": "chun" }, { "day_at_least": 6 } ] }, "done_when": { "flag": "s5.food" } },
+        { "id": "farewell", "target_node": "qh-liu", "ready_when": { "all": [ { "season": "chun" }, { "day_at_least": 7 } ] }, "done_when": { "flag": "s5.depart" } },
+        { "id": "fork", "target_region": "r-fork", "done_when": { "flag": "s5.fork" } },
+        { "id": "stele", "target_region": "r-stele", "done_when": { "flag": "s5.stele" } },
+        { "id": "jizhen", "target_region": "r-jizhen", "done_when": { "flag": "s5.jizhen" } },
+        { "id": "night", "target_region": "r-jizhen", "done_when": { "flag": "s5.night" } },
+        { "id": "gate", "target_region": "r-kuaidao", "done_when": { "flag": "s5.gate" } }
+      ],
+      "on_complete": [
+        { "set_flag": "step5.done" }
+      ]
+    }
+  ]
+}

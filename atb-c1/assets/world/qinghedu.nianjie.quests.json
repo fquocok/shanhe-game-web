@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_QUEST_V0_1",
+  "enabled": true,
+  "note": "大地圖第 4 步「青禾渡年節」任務邏輯（〔正文〕第 17–20 章）。提示字在 qinghedu.nianjie.copy.json。ready_when：這一步的日子到了沒（沒到就是「等日子」，要去：阿禾的茅棚）。",
+  "quests": [
+    {
+      "id": "q-qh-nianzhong",
+      "starts_when": {
+        "all": [
+          {
+            "quest_done": "q-qh-hemai"
+          },
+          {
+            "flag": "nianjie.on"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "id": "sweep",
+          "target_node": "qh-liu",
+          "done_when": {
+            "flag": "nj.swept"
+          }
+        },
+        {
+          "id": "tally",
+          "target_node": "qh-hut",
+          "done_when": {
+            "flag": "nj.tallied"
+          }
+        },
+        {
+          "id": "couplets",
+          "target_node": "qh-zhou",
+          "ready_when": {
+            "all": [
+              {
+                "season": "layue"
+              },
+              {
+                "day_at_least": 25
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "nj.couplets"
+          }
+        },
+        {
+          "id": "fu",
+          "target_node": "qh-liu",
+          "done_when": {
+            "flag": "fu.upside"
+          }
+        },
+        {
+          "id": "gift_price",
+          "target_node": "qh-shop",
+          "ready_when": {
+            "all": [
+              {
+                "season": "layue"
+              },
+              {
+                "day_at_least": 26
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "nj.cloth"
+          }
+        },
+        {
+          "id": "gift_sew",
+          "target_node": "qh-zhang",
+          "done_when": {
+            "flag": "nj.sewn"
+          }
+        },
+        {
+          "id": "eve",
+          "target_node": "qh-liu",
+          "ready_when": {
+            "all": [
+              {
+                "season": "layue"
+              },
+              {
+                "day_at_least": 30
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "nj.eve"
+          }
+        }
+      ],
+      "on_complete": [
+        {
+          "set_flag": "nianzhong.done"
+        }
+      ]
+    },
+    {
+      "id": "q-qh-chuyi",
+      "starts_when": {
+        "quest_done": "q-qh-nianzhong"
+      },
+      "steps": [
+        {
+          "id": "congee",
+          "target_node": "qh-zhou",
+          "ready_when": {
+            "season": "zhengyue"
+          },
+          "done_when": {
+            "flag": "cy.congee"
+          }
+        },
+        {
+          "id": "visits",
+          "done_when": {
+            "flag": "cy.visits"
+          }
+        },
+        {
+          "id": "open",
+          "target_node": "qh-stall",
+          "ready_when": {
+            "all": [
+              {
+                "season": "zhengyue"
+              },
+              {
+                "day_at_least": 5
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "cy.open"
+          }
+        },
+        {
+          "id": "boat",
+          "target_node": "qh-ferry",
+          "ready_when": {
+            "all": [
+              {
+                "season": "zhengyue"
+              },
+              {
+                "day_at_least": 12
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "cy.boat"
+          }
+        }
+      ],
+      "on_complete": [
+        {
+          "set_flag": "chuyi.done"
+        }
+      ]
+    },
+    {
+      "id": "q-qh-dengmi",
+      "starts_when": {
+        "quest_done": "q-qh-chuyi"
+      },
+      "steps": [
+        {
+          "id": "lantern",
+          "target_node": "qh-zhou",
+          "ready_when": {
+            "all": [
+              {
+                "season": "zhengyue"
+              },
+              {
+                "day_at_least": 15
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "dm.lantern"
+          }
+        },
+        {
+          "id": "yuanxiao",
+          "target_node": "qh-liu",
+          "ready_when": {
+            "all": [
+              {
+                "season": "zhengyue"
+              },
+              {
+                "day_at_least": 16
+              }
+            ]
+          },
+          "done_when": {
+            "flag": "dm.yuanxiao"
+          }
+        }
+      ],
+      "on_complete": [
+        {
+          "set_flag": "dengmi.done"
+        }
+      ]
+    }
+  ]
+}

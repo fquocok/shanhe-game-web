@@ -1,0 +1,494 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_MAP_SCENE_V0_1",
+  "area": "qinghedu",
+  "chapter_scope": "1-240",
+  "ref_width": 800,
+  "hide_river": true,
+  "note": "Qinghedu scene with all approved parts. Temple tree_leafy sits behind lm_wahuang_gate (qh-temple). Shop at qh-shop uses house_tile and wall_yard. season_tints.zhengyue unchanged (winter tint plus snow, waiting on art).",
+  "todos": [],
+  "season_tints": {
+    "layue": {
+      "tint": "#8A9AA2",
+      "opacity": 0.28,
+      "overlay": "overlay_snow",
+      "overlay_opacity": 2
+    },
+    "qiu": {
+      "tint": "#C9B59A",
+      "opacity": 0.22,
+      "overlay": "overlay_leaves",
+      "overlay_opacity": 1
+    },
+    "chun": {
+      "tint": "#6E8B6E",
+      "opacity": 0.12,
+      "overlay": "overlay_mist",
+      "overlay_opacity": 0.55
+    },
+    "zhengyue": {
+      "tint": "#8A9AA2",
+      "opacity": 0.28,
+      "overlay": "overlay_snow",
+      "overlay_opacity": 2
+    }
+  },
+  "parts": [
+    {
+      "id": "mountain_far",
+      "x": 50,
+      "y": 11,
+      "scale": 1,
+      "flip": false,
+      "layer": "far"
+    },
+    {
+      "id": "mist_band",
+      "x": 50,
+      "y": 18,
+      "scale": 1,
+      "flip": false,
+      "layer": "far"
+    },
+    {
+      "id": "hill_near",
+      "x": 18,
+      "y": 26,
+      "scale": 0.75,
+      "flip": false,
+      "layer": "far"
+    },
+    {
+      "id": "hill_near",
+      "x": 84,
+      "y": 24,
+      "scale": 0.65,
+      "flip": true,
+      "layer": "far"
+    },
+    {
+      "id": "tree_pine",
+      "x": 8,
+      "y": 20,
+      "scale": 0.7,
+      "flip": false,
+      "layer": "far"
+    },
+    {
+      "id": "tree_pine",
+      "x": 94,
+      "y": 18,
+      "scale": 0.6,
+      "flip": true,
+      "layer": "far"
+    },
+    {
+      "id": "water_bar",
+      "x": 28,
+      "y": 90,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "water_bar",
+      "x": 72,
+      "y": 91,
+      "scale": 1,
+      "flip": true,
+      "layer": "ground"
+    },
+    {
+      "id": "path_fork",
+      "x": 36,
+      "y": 58,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_straight",
+      "x": 56,
+      "y": 58,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_dirt",
+      "x": 70,
+      "y": 58,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_straight",
+      "x": 41,
+      "y": 42,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_dirt",
+      "x": 22,
+      "y": 42,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_straight",
+      "x": 30,
+      "y": 20,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_dirt",
+      "x": 52,
+      "y": 18,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_dirt",
+      "x": 33,
+      "y": 76,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_curve",
+      "x": 14,
+      "y": 64,
+      "scale": 1,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "path_curve",
+      "x": 62,
+      "y": 48,
+      "scale": 0.9,
+      "flip": true,
+      "layer": "ground"
+    },
+    {
+      "id": "bridge_wood",
+      "x": 40,
+      "y": 70,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "field_plot",
+      "x": 8,
+      "y": 40,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "field_ridge",
+      "x": 8,
+      "y": 46,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "field_plot",
+      "x": 68,
+      "y": 44,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "ground"
+    },
+    {
+      "id": "field_ridge",
+      "x": 68,
+      "y": 49,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "ground"
+    },
+    {
+      "id": "bank_curve",
+      "x": 28,
+      "y": 86,
+      "scale": 0.95,
+      "flip": false,
+      "layer": "ground"
+    },
+    {
+      "id": "bank_curve",
+      "x": 72,
+      "y": 87,
+      "scale": 0.95,
+      "flip": true,
+      "layer": "ground"
+    },
+    {
+      "id": "lm_qinghedu_hut",
+      "x": 30,
+      "y": 42,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile",
+      "x": 16,
+      "y": 22,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile_side",
+      "x": 52,
+      "y": 36,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "stall_shed",
+      "x": 74,
+      "y": 60,
+      "scale": 0.7,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile",
+      "x": 62,
+      "y": 16,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "lm_qinghedu_ferry",
+      "x": 46,
+      "y": 74,
+      "scale": 0.95,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "shed_open",
+      "x": 20,
+      "y": 78,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "pier_steps",
+      "x": 50,
+      "y": 79,
+      "scale": 0.75,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile_side",
+      "x": 38,
+      "y": 24,
+      "scale": 0.75,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "lm_wang_gate",
+      "x": 88,
+      "y": 80,
+      "scale": 0.85,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "house_thatch",
+      "x": 14,
+      "y": 44,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile_side",
+      "x": 10,
+      "y": 62,
+      "scale": 0.7,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "boat_skiff",
+      "x": 36,
+      "y": 92,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "tree_willow",
+      "x": 50,
+      "y": 76,
+      "scale": 0.8,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "bamboo_clump",
+      "x": 8,
+      "y": 30,
+      "scale": 0.8,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "bamboo_clump",
+      "x": 24,
+      "y": 18,
+      "scale": 0.65,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "tree_leafy",
+      "x": 80,
+      "y": 36,
+      "scale": 0.75,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "tree_leafy",
+      "x": 42,
+      "y": 30,
+      "scale": 0.65,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "stele_plain",
+      "x": 88,
+      "y": 36,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "rock_pile",
+      "x": 32,
+      "y": 60,
+      "scale": 0.8,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "rock_low",
+      "x": 80,
+      "y": 70,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "rock_low",
+      "x": 6,
+      "y": 50,
+      "scale": 0.85,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "bush",
+      "x": 48,
+      "y": 38,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "bush",
+      "x": 70,
+      "y": 22,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "tree_leafy",
+      "x": 62,
+      "y": 77,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "lm_wahuang_gate",
+      "x": 64,
+      "y": 82,
+      "scale": 0.85,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "house_tile",
+      "x": 86,
+      "y": 50,
+      "scale": 0.7,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "wall_yard",
+      "x": 86,
+      "y": 54,
+      "scale": 0.75,
+      "flip": false,
+      "layer": "mid"
+    },
+    {
+      "id": "wall_yard",
+      "x": 80,
+      "y": 80,
+      "scale": 0.8,
+      "flip": true,
+      "layer": "mid"
+    },
+    {
+      "id": "reed_clump",
+      "x": 34,
+      "y": 94,
+      "scale": 0.9,
+      "flip": false,
+      "layer": "near"
+    },
+    {
+      "id": "reed_clump",
+      "x": 78,
+      "y": 94,
+      "scale": 0.85,
+      "flip": true,
+      "layer": "near"
+    },
+    {
+      "id": "bush",
+      "x": 16,
+      "y": 86,
+      "scale": 0.8,
+      "flip": false,
+      "layer": "near"
+    }
+  ]
+}

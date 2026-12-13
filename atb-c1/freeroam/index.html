@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101614">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>山河武俠・自由走動試走</title>
+<!-- 讓相對路徑都從遊戲根目錄算起：共用同一份資料、腳本與樣式，不複製。 -->
+<base href="../">
+<script>
+/* 這一頁的進度另存，不碰舊版存檔：把 shanhe 開頭的存檔鍵加上前綴。要在存檔腳本載入前做好。 */
+(() => {
+  const P = "freeroam:";
+  const map = (k) => (typeof k === "string" && k.indexOf("shanhe") === 0 ? P + k : k);
+  const S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
+  S.getItem = function (k) { return g.call(this, map(k)); };
+  S.setItem = function (k, v) { return s.call(this, map(k), v); };
+  S.removeItem = function (k) { return r.call(this, map(k)); };
+})();
+</script>
+<style>
+  #world-screen { position: relative; }
+  #fr-canvas { position: absolute; z-index: 2; display: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+  body.fr-walk #fr-canvas { display: block; }
+  body.fr-walk #world-sheet > * { visibility: hidden; }
+  #fr-back {
+    position: absolute; z-index: 3; display: none; align-items: center; min-height: 44px; box-sizing: border-box;
+    padding: 6px 12px; color: #2b2a27; background: rgba(233,228,214,.88); border: 1px solid #2b2a27;
+    font: 14px "Noto Serif TC","PingFang TC",serif; text-decoration: none;
+  }
+  #world-screen:not([hidden]) #fr-back { display: inline-flex; }
+  #fr-load { color: #c9b59a; text-align: center; padding: 40vh 1rem 0; font-family: "Noto Serif TC", serif; }
+</style>
+</head>
+<body>
+<p id="fr-load">載入中…</p>
+<script>
+/*
+ * 山河武俠「自由走動」試走。
+ * 讀遊戲根目錄的 index.html，用同一份畫面、腳本和資料；只在區域圖上多一層可以走動的地面（freeroam/walk.js）。
+ * 這一頁的進度存在另一個鍵，不影響舊版。舊版檔案沒有改動。
+ */
+(async () => {
+  const addScript = (src) => new Promise((ok, bad) => {
+    const el = document.createElement("script");
+    el.src = src; el.async = false; el.onload = ok; el.onerror = () => bad(new Error("載入失敗：" + src));
+    document.body.appendChild(el);
+  });
+  try {
+    const html = await (await fetch("index.html", { cache: "no-store" })).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("link[rel=stylesheet]").forEach((l) => {
+      const el = document.createElement("link");
+      el.rel = "stylesheet"; el.href = l.getAttribute("href");
+      document.head.appendChild(el);
+    });
+    const scripts = [...doc.querySelectorAll("script[src]")].map((s) => s.getAttribute("src"));
+    doc.querySelectorAll("script").forEach((s) => s.remove());
+    const link = doc.getElementById("btn-world-freeroam");
+    if (link) link.remove();
+    document.getElementById("fr-load").remove();
+    document.body.insertAdjacentHTML("afterbegin", doc.body.innerHTML);
+    for (const src of scripts) await addScript(src);
+    await addScript("freeroam/walk.js");
+  } catch (e) {
+    const p = document.getElementById("fr-load");
+    if (p) p.textContent = String(e && e.message || e);
+  }
+})();
+</script>
+</body>
+</html>

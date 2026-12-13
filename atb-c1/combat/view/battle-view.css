@@ -1,0 +1,88 @@
+/* view/battle-view.css — ATB 戰鬥畫面樣式（從沙盒 style.css 搬來；全部收在 .atb-root 底下，不影響舊頁面）。 */
+.atb-root{
+  --paper:#f1e6cd; --paper2:#e8dbb8; --ink:#2a2118; --ink2:#5a4a38; --vermilion:#c8402b;
+  --jade:#3f8f78; --gold:#d9a441; --indigo:#3a3f5c;
+  --font:"Noto Serif TC","Noto Serif CJK TC","PingFang TC","Microsoft JhengHei","Source Han Serif TC",serif;
+}
+.atb-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.atb-root{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--font);overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.atb-root #atb-app{display:flex;flex-direction:column;height:100%;max-width:1100px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+.atb-root #atb-top{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:2px solid var(--ink)}
+.atb-root #atb-top .title{font-size:17px;letter-spacing:2px;white-space:nowrap}
+.atb-root #atb-top .title i{font-style:normal;background:var(--vermilion);color:#fff;border-radius:3px;padding:0 5px;font-size:13px;margin-left:4px}
+.atb-root .grow{flex:1}
+.atb-root button{font-family:var(--font);color:var(--ink);cursor:pointer}
+.atb-root .mini{white-space:nowrap;font-size:12px;padding:5px 8px;border:1.5px solid var(--ink2);background:transparent;border-radius:6px}
+.atb-root .mini.on{background:var(--ink);color:var(--paper)}
+.atb-root #atb-stage{position:relative;flex:1;min-height:0}
+.atb-root #atb-board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.atb-root #atb-banner{position:absolute;left:50%;transform:translateX(-50%);top:0;margin-top:var(--bannerTop,64px);max-width:94%;padding:5px 14px;background:rgba(42,33,24,.86);color:var(--paper);border-radius:999px;font-size:14px;letter-spacing:1px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .15s}
+.atb-root #atb-banner.show{opacity:1}
+.atb-root #atb-banner.warn{background:rgba(200,64,43,.92)}
+.atb-root #atb-banner.good{background:rgba(63,143,120,.92)}
+.atb-root #atb-log{position:absolute;left:8px;right:8px;bottom:6px;max-height:4.6em;overflow:hidden;font-size:13px;line-height:1.5;background:rgba(241,230,205,.82);border:1px solid rgba(42,33,24,.35);border-radius:8px;padding:4px 8px;pointer-events:auto}
+.atb-root #atb-log.open{max-height:46%;overflow:auto}
+.atb-root #atb-log div{white-space:normal}
+.atb-root #atb-log .good{color:#1f6b57}.atb-root #atb-log .bad{color:#9a2a18}.atb-root #atb-log .warn{color:#b3541a;font-weight:700}.atb-root #atb-log .react{color:#2c5d8a}
+.atb-root #atb-aimBar{position:absolute;left:0;right:0;bottom:calc(4.6em + 18px);display:flex;gap:10px;justify-content:center}
+.atb-root .hidden{display:none!important}
+.atb-root .big{font-size:18px;padding:12px 26px;border:2px solid var(--ink);background:var(--paper);border-radius:10px;letter-spacing:3px;min-height:48px}
+.atb-root .big.go{background:var(--vermilion);color:#fff}
+.atb-root #atb-over{position:absolute;inset:0;background:rgba(241,230,205,.78);display:flex;align-items:center;justify-content:center;text-align:center}
+.atb-root #atb-over h2{font-size:34px;letter-spacing:8px;margin:0 0 18px}
+.atb-root #atb-help{position:absolute;inset:0;background:rgba(42,33,24,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.atb-root #atb-help .card{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;max-width:520px;font-size:14px;line-height:1.6}
+.atb-root #atb-help h3{margin:0 0 6px;font-size:18px}.atb-root #atb-help p{margin:6px 0}.atb-root #atb-help em{color:var(--vermilion);font-style:normal;font-weight:700}
+.atb-root #atb-hud{padding:4px 10px 0}
+.atb-root .bars{display:flex;align-items:center;gap:6px;font-size:12px}
+.atb-root .bar{flex:1;height:9px;border:1.5px solid var(--ink);border-radius:5px;background:rgba(42,33,24,.12);overflow:hidden}
+.atb-root .bar i{display:block;height:100%;width:100%;transition:width .25s}
+.atb-root .bar.hp i{background:linear-gradient(#58b394,#3f8f78)}
+.atb-root .bar.qi i{background:linear-gradient(#7d97c9,#4b6a9b)}
+.atb-root #atb-reactPips{letter-spacing:2px;color:var(--jade);min-width:3.2em;text-align:right}
+.atb-root #atb-skills{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px}
+.atb-root .skill{flex:0 0 auto;min-width:92px;padding:6px 8px;border:2px solid var(--ink);background:var(--paper2);border-radius:9px;font-size:14px;text-align:center;line-height:1.3}
+.atb-root .skill small{display:block;font-size:11px;color:var(--ink2)}
+.atb-root .skill.sel{background:var(--ink);color:var(--paper)}.atb-root .skill.sel small{color:#d8ccb0}
+.atb-root .skill[disabled]{opacity:.4}
+.atb-root #atb-actions{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.atb-root .act{font-size:15px;min-height:54px;padding:4px 2px;border:2px solid var(--ink);background:var(--paper2);border-radius:11px;letter-spacing:1px;line-height:1.15;box-shadow:0 3px 0 var(--ink)}
+.atb-root .act:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.atb-root .act.on{background:var(--ink);color:var(--paper)}
+.atb-root .act.dodge{background:#cfe7da}
+.atb-root .act.dodge:not([disabled]){background:var(--jade);color:#fff;animation:pulse .8s infinite alternate}
+.atb-root .act.dodge.on{outline:3px solid var(--gold)}
+.atb-root .act[disabled]{opacity:.45;box-shadow:0 3px 0 var(--ink2)}
+.atb-root .act small{display:block;font-size:10px;letter-spacing:0;opacity:.8}
+.atb-root .act.call{background:#f3e3b8}
+.atb-root .act.call:not([disabled]){background:var(--gold);color:var(--ink);animation:pulse .8s infinite alternate}
+.atb-root .act.auto{background:var(--paper2)}
+.atb-root .act.auto.on{background:var(--gold);color:var(--ink);outline:3px solid var(--ink)}
+@keyframes pulse{to{filter:brightness(1.18)}}
+@media (max-width:420px){.atb-root #atb-btnDebug{display:none}.atb-root #atb-top{gap:4px;padding:6px 6px}.atb-root .act{font-size:14px;letter-spacing:0;min-height:56px}.atb-root .act small{font-size:9px}.atb-root #atb-actions{gap:4px;padding-left:5px;padding-right:5px}.atb-root .mini{font-size:11px;padding:4px 6px}.atb-root #atb-top .title{font-size:15px}}
+
+.atb-root{position:fixed;inset:0;z-index:60;overflow:hidden}
+.atb-root #atb-over .big{margin:4px}
+
+/* Stage C1：技能卡、階位印、力道檔位、效果圖示、相對箭頭、隊伍天賦徽章（點擊範圍 ≥ 44×44） */
+.atb-root .mini{min-height:44px;min-width:44px}
+.atb-root .skill{min-width:118px;min-height:44px;display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left}
+.atb-root .skill .sk-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.atb-root .skill .sk-name{font-size:14px;white-space:nowrap}
+.atb-root .skill .seal{font-style:normal;font-size:11px;color:#fff;background:var(--vermilion);border-radius:3px;padding:0 4px;letter-spacing:1px;white-space:nowrap}
+.atb-root .skill .sk-meta,.atb-root .skill .sk-tags{display:flex;flex-wrap:wrap;gap:3px}
+.atb-root .skill em{font-style:normal;font-size:11px;border:1px solid var(--ink2);border-radius:4px;padding:0 3px;white-space:nowrap}
+.atb-root .skill .band-0{border-width:1px}.atb-root .skill .band-1{border-width:1.5px}.atb-root .skill .band-2{border-width:2px;font-weight:700}.atb-root .skill .band-3{border-width:3px;font-weight:900}
+.atb-root .skill .tag{background:rgba(200,64,43,.12);border-color:var(--vermilion);color:#8a2a18}
+.atb-root .skill .cmp.up{color:#1f6b57;border-color:#1f6b57}.atb-root .skill .cmp.down{color:#9a2a18;border-color:#9a2a18}.atb-root .skill .cmp.even{color:var(--ink2)}
+.atb-root .skill.sel em{color:var(--paper);border-color:#d8ccb0}.atb-root .skill.sel .tag{background:transparent}
+.atb-root #atb-party{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.atb-root #atb-party .chip{flex:0 0 auto;min-height:44px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 8px;border:1.5px solid var(--ink2);background:var(--paper2);border-radius:9px;font-size:12px;line-height:1.2}
+.atb-root #atb-party .chip.lead{border-color:var(--gold);border-width:2px}
+.atb-root #atb-party .chip.civ{background:#f3e3b8}
+.atb-root #atb-party .chip .badge{font-size:11px;color:#7a4a1e;white-space:nowrap}
+.atb-root #atb-party .chip.lit{background:var(--gold);box-shadow:0 0 0 3px rgba(217,164,65,.45)}
+.atb-root #atb-tip{position:absolute;left:8px;right:8px;bottom:calc(4.6em + 18px);max-width:440px;margin:0 auto;background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.5;z-index:3}
+.atb-root #atb-tip small{display:block;color:var(--ink2)}.atb-root #atb-tip p{margin:4px 0 0}
+.atb-root #atb-log .talent{color:#7a4a1e;font-weight:700}
+@media (max-width:420px){.atb-root .mini{min-height:44px;min-width:44px}.atb-root .skill{min-width:108px}.atb-root #atb-top{flex-wrap:wrap;row-gap:4px}.atb-root #atb-top .title{flex:1 0 100%;overflow:hidden;text-overflow:ellipsis}.atb-root #atb-top .grow{display:none}}

@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_MAP_PARTS_CATALOG_V0_1",
+  "ref_width": 800,
+  "chapter_scope": "1-240",
+  "note": "Yuki has approved all 42 parts (2026-11-27). Catalog lists only game PNGs; previews are not shipped.",
+  "blocked": [],
+  "parts": {
+    "bamboo_clump": {
+      "w": 160,
+      "h": 224,
+      "anchor": "bottom-center",
+      "file": "bamboo_clump.png"
+    },
+    "boat_skiff": {
+      "w": 192,
+      "h": 80,
+      "anchor": "bottom-center",
+      "file": "boat_skiff.png"
+    },
+    "bridge_stone": {
+      "w": 320,
+      "h": 128,
+      "anchor": "bottom-center",
+      "file": "bridge_stone.png"
+    },
+    "bridge_wood": {
+      "w": 256,
+      "h": 96,
+      "anchor": "bottom-center",
+      "file": "bridge_wood.png"
+    },
+    "bush": {
+      "w": 128,
+      "h": 96,
+      "anchor": "bottom-center",
+      "file": "bush.png"
+    },
+    "hill_near": {
+      "w": 400,
+      "h": 200,
+      "anchor": "bottom-center",
+      "file": "hill_near.png"
+    },
+    "house_thatch": {
+      "w": 224,
+      "h": 176,
+      "anchor": "bottom-center",
+      "file": "house_thatch.png"
+    },
+    "house_tile": {
+      "w": 256,
+      "h": 192,
+      "anchor": "bottom-center",
+      "file": "house_tile.png"
+    },
+    "house_tile_side": {
+      "w": 192,
+      "h": 176,
+      "anchor": "bottom-center",
+      "file": "house_tile_side.png"
+    },
+    "lm_fork_stone": {
+      "w": 160,
+      "h": 160,
+      "anchor": "bottom-center",
+      "file": "lm_fork_stone.png"
+    },
+    "lm_jizhen_board": {
+      "w": 192,
+      "h": 176,
+      "anchor": "bottom-center",
+      "file": "lm_jizhen_board.png"
+    },
+    "lm_luming_eave": {
+      "w": 320,
+      "h": 208,
+      "anchor": "bottom-center",
+      "file": "lm_luming_eave.png"
+    },
+    "lm_qinghedu_ferry": {
+      "w": 320,
+      "h": 192,
+      "anchor": "bottom-center",
+      "file": "lm_qinghedu_ferry.png"
+    },
+    "lm_wang_gate": {
+      "w": 256,
+      "h": 208,
+      "anchor": "bottom-center",
+      "file": "lm_wang_gate.png"
+    },
+    "mist_band": {
+      "w": 800,
+      "h": 160,
+      "anchor": "center",
+      "file": "mist_band.png"
+    },
+    "mountain_far": {
+      "w": 800,
+      "h": 200,
+      "anchor": "center",
+      "file": "mountain_far.png"
+    },
+    "overlay_leaves": {
+      "w": 800,
+      "h": 800,
+      "anchor": "center",
+      "file": "overlay_leaves.png",
+      "kind": "overlay"
+    },
+    "overlay_mist": {
+      "w": 800,
+      "h": 800,
+      "anchor": "center",
+      "file": "overlay_mist.png",
+      "kind": "overlay"
+    },
+    "overlay_snow": {
+      "w": 800,
+      "h": 800,
+      "anchor": "center",
+      "file": "overlay_snow.png",
+      "kind": "overlay"
+    },
+    "path_curve": {
+      "w": 128,
+      "h": 128,
+      "anchor": "center",
+      "file": "path_curve.png"
+    },
+    "path_dirt": {
+      "w": 160,
+      "h": 40,
+      "anchor": "center",
+      "file": "path_dirt.png"
+    },
+    "path_fork": {
+      "w": 160,
+      "h": 160,
+      "anchor": "center",
+      "file": "path_fork.png"
+    },
+    "path_straight": {
+      "w": 160,
+      "h": 48,
+      "anchor": "center",
+      "file": "path_straight.png"
+    },
+    "pier_steps": {
+      "w": 256,
+      "h": 128,
+      "anchor": "bottom-center",
+      "file": "pier_steps.png"
+    },
+    "reed_clump": {
+      "w": 160,
+      "h": 144,
+      "anchor": "bottom-center",
+      "file": "reed_clump.png"
+    },
+    "rock_low": {
+      "w": 96,
+      "h": 80,
+      "anchor": "bottom-center",
+      "file": "rock_low.png"
+    },
+    "rock_pile": {
+      "w": 128,
+      "h": 112,
+      "anchor": "bottom-center",
+      "file": "rock_pile.png"
+    },
+    "shed_open": {
+      "w": 224,
+      "h": 160,
+      "anchor": "bottom-center",
+      "file": "shed_open.png"
+    },
+    "stall_shed": {
+      "w": 192,
+      "h": 160,
+      "anchor": "bottom-center",
+      "file": "stall_shed.png"
+    },
+    "stele_plain": {
+      "w": 96,
+      "h": 160,
+      "anchor": "bottom-center",
+      "file": "stele_plain.png"
+    },
+    "tree_leafy": {
+      "w": 176,
+      "h": 240,
+      "anchor": "bottom-center",
+      "file": "tree_leafy.png"
+    },
+    "tree_pine": {
+      "w": 160,
+      "h": 256,
+      "anchor": "bottom-center",
+      "file": "tree_pine.png"
+    },
+    "tree_willow": {
+      "w": 192,
+      "h": 256,
+      "anchor": "bottom-center",
+      "file": "tree_willow.png"
+    },
+    "water_bar": {
+      "w": 400,
+      "h": 96,
+      "anchor": "center",
+      "file": "water_bar.png"
+    },
+    "lm_deer_stele": {
+      "w": 192,
+      "h": 256,
+      "anchor": "bottom-center",
+      "file": "lm_deer_stele.png"
+    },
+    "wall_yard": {
+      "w": 192,
+      "h": 96,
+      "anchor": "bottom-center",
+      "file": "wall_yard.png"
+    },
+    "field_ridge": {
+      "w": 192,
+      "h": 64,
+      "anchor": "bottom-center",
+      "file": "field_ridge.png"
+    },
+    "field_plot": {
+      "w": 192,
+      "h": 128,
+      "anchor": "bottom-center",
+      "file": "field_plot.png"
+    },
+    "lm_qinghedu_hut": {
+      "w": 256,
+      "h": 192,
+      "anchor": "bottom-center",
+      "file": "lm_qinghedu_hut.png"
+    },
+    "bank_curve": {
+      "w": 320,
+      "h": 128,
+      "anchor": "bottom-center",
+      "file": "bank_curve.png"
+    },
+    "lm_kuaidao_gate": {
+      "w": 320,
+      "h": 240,
+      "anchor": "bottom-center",
+      "file": "lm_kuaidao_gate.png"
+    },
+    "lm_wahuang_gate": {
+      "w": 256,
+      "h": 224,
+      "anchor": "bottom-center",
+      "file": "lm_wahuang_gate.png"
+    }
+  }
+}

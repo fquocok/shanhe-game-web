@@ -1,0 +1,1075 @@
+{
+  "schema_version": 1,
+  "contract": "SHANHE_AREA_PATCH_V0_1",
+  "area_id": "qinghedu",
+  "season": "nianjie",
+  "enabled": true,
+  "note": "大地圖第 4 步：青禾渡年節（臘月二十三—正月十六）。只在私人頻道開（world.graph.json overlays[1].channels）。「到了小年。」以後旗標 nianjie.on，本補丁才併入；排在臘月補丁之後套用。跳日子按鈕只在茅棚、當天的事做完才出現。",
+  "when": {
+    "flag": "nianjie.on"
+  },
+  "always_node_actions": {
+    "qh-hut": [
+      {
+        "id": "skip-xiaonian",
+        "type": "pass",
+        "label": "skip.xiaonian",
+        "when": {
+          "all": [
+            {
+              "quest_done": "q-qh-hemai"
+            },
+            {
+              "flag": "seen.layue-close"
+            },
+            {
+              "not": {
+                "flag": "nianjie.on"
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_flag": "nianjie.on"
+          },
+          {
+            "set_day": 23
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      }
+    ]
+  },
+  "add_nodes": [
+    {
+      "id": "qh-shop",
+      "x": 86,
+      "y": 50,
+      "actions": [
+        {
+          "id": "beat-shop",
+          "type": "rest",
+          "script": "nj-shop",
+          "label": "talk",
+          "when": {
+            "all": [
+              {
+                "quest_step": [
+                  "q-qh-nianzhong",
+                  "gift_price"
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "season": "layue"
+                  },
+                  {
+                    "day_at_least": 26
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "qh-temple",
+      "x": 64,
+      "y": 82,
+      "actions": [
+        {
+          "id": "bow-temple",
+          "type": "rest",
+          "script": "dm-temple",
+          "label": "bow",
+          "when": {
+            "all": [
+              {
+                "season": "zhengyue"
+              },
+              {
+                "day_at_least": 15
+              },
+              {
+                "not": {
+                  "day_at_least": 16
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "add_edges": [
+    {
+      "id": "e-stall-shop",
+      "a": "qh-stall",
+      "b": "qh-shop",
+      "steps": 1,
+      "when": {
+        "time": "morning"
+      }
+    },
+    {
+      "id": "e-ferry-temple",
+      "a": "qh-ferry",
+      "b": "qh-temple",
+      "steps": 1
+    }
+  ],
+  "hide_actions": [],
+  "node_actions": {
+    "qh-hut": [
+      {
+        "id": "beat-tally",
+        "type": "rest",
+        "script": "nj-tally",
+        "label": "inspect",
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "tally"
+          ]
+        }
+      },
+      {
+        "id": "beat-visits-home",
+        "type": "rest",
+        "script": "cy-visits-home",
+        "label": "inspect",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "flag": "visit.zheng"
+                },
+                {
+                  "flag": "visit.zhang"
+                },
+                {
+                  "flag": "visit.wang"
+                },
+                {
+                  "flag": "visit.li"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "skip-layue25",
+        "type": "pass",
+        "label": "skip.layue25",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "couplets"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "layue"
+                  },
+                  {
+                    "day_at_least": 25
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 25
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-layue26",
+        "type": "pass",
+        "label": "skip.layue26",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "gift_price"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "layue"
+                  },
+                  {
+                    "day_at_least": 26
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 26
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-eve",
+        "type": "rest",
+        "script": "nj-cuffs",
+        "label": "skip.eve",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "eve"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "layue"
+                  },
+                  {
+                    "day_at_least": 30
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "skip-zhengyue1",
+        "type": "pass",
+        "label": "skip.zhengyue1",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "congee"
+              ]
+            },
+            {
+              "not": {
+                "season": "zhengyue"
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_season": "zhengyue"
+          },
+          {
+            "set_day": 1
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-zhengyue5",
+        "type": "pass",
+        "label": "skip.zhengyue5",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "open"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "zhengyue"
+                  },
+                  {
+                    "day_at_least": 5
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 5
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-zhengyue12",
+        "type": "pass",
+        "label": "skip.zhengyue12",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "boat"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "zhengyue"
+                  },
+                  {
+                    "day_at_least": 12
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 12
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-zhengyue15",
+        "type": "pass",
+        "label": "skip.zhengyue15",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-dengmi",
+                "lantern"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "zhengyue"
+                  },
+                  {
+                    "day_at_least": 15
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 15
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      },
+      {
+        "id": "skip-zhengyue16",
+        "type": "pass",
+        "label": "skip.zhengyue16",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-dengmi",
+                "yuanxiao"
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {
+                    "season": "zhengyue"
+                  },
+                  {
+                    "day_at_least": 16
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set_day": 16
+          },
+          {
+            "set_time": "morning"
+          }
+        ]
+      }
+    ],
+    "qh-zhou": [
+      {
+        "id": "beat-couplets",
+        "type": "rest",
+        "script": "nj-couplets",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "couplets"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "layue"
+                },
+                {
+                  "day_at_least": 25
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "beat-congee",
+        "type": "rest",
+        "script": "cy-congee",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "congee"
+              ]
+            },
+            {
+              "season": "zhengyue"
+            }
+          ]
+        }
+      },
+      {
+        "id": "beat-lantern",
+        "type": "rest",
+        "script": "dm-lantern",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-dengmi",
+                "lantern"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 15
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "qh-zhang": [
+      {
+        "id": "beat-sew",
+        "type": "rest",
+        "script": "nj-sew",
+        "label": "talk",
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "gift_sew"
+          ]
+        }
+      },
+      {
+        "id": "beat-visit-zhang",
+        "type": "rest",
+        "script": "cy-visit-zhang",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.zhang"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "qh-wang": [
+      {
+        "id": "beat-visit-wang",
+        "type": "rest",
+        "script": "cy-visit-wang",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.wang"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "qh-li": [
+      {
+        "id": "beat-visit-li",
+        "type": "rest",
+        "script": "cy-visit-li",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.li"
+              }
+            },
+            {
+              "not": {
+                "has_item": "roasted-beans"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "beat-visit-li-has",
+        "type": "rest",
+        "script": "cy-visit-li-has",
+        "label": "talk",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.li"
+              }
+            },
+            {
+              "has_item": "roasted-beans"
+            }
+          ]
+        }
+      }
+    ],
+    "qh-ferry": [
+      {
+        "id": "talk-song-nianjie",
+        "type": "talk",
+        "npc": "npc-song",
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "boat"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 12
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "node_on_arrive": {
+    "qh-liu": [
+      {
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "sweep"
+          ]
+        },
+        "script": "nj-sweep"
+      },
+      {
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "fu"
+          ]
+        },
+        "script": "nj-fu"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "eve"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "layue"
+                },
+                {
+                  "day_at_least": 30
+                }
+              ]
+            }
+          ]
+        },
+        "script": "nj-eve"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-dengmi",
+                "yuanxiao"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 16
+                }
+              ]
+            }
+          ]
+        },
+        "script": "dm-yuanxiao"
+      }
+    ],
+    "qh-hut": [
+      {
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "tally"
+          ]
+        },
+        "script": "nj-tally"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "flag": "visit.zheng"
+                },
+                {
+                  "flag": "visit.zhang"
+                },
+                {
+                  "flag": "visit.wang"
+                },
+                {
+                  "flag": "visit.li"
+                }
+              ]
+            }
+          ]
+        },
+        "script": "cy-visits-home"
+      }
+    ],
+    "qh-zhou": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "couplets"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "layue"
+                },
+                {
+                  "day_at_least": 25
+                }
+              ]
+            }
+          ]
+        },
+        "script": "nj-couplets"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "flag": "fu.upside"
+            },
+            {
+              "season": "layue"
+            },
+            {
+              "day_at_least": 25
+            },
+            {
+              "not": {
+                "day_at_least": 26
+              }
+            },
+            {
+              "not": {
+                "flag": "seen.zhou-fu"
+              }
+            }
+          ]
+        },
+        "script": "nj-zhou-fu"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "congee"
+              ]
+            },
+            {
+              "season": "zhengyue"
+            }
+          ]
+        },
+        "script": "cy-congee"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-dengmi",
+                "lantern"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 15
+                }
+              ]
+            }
+          ]
+        },
+        "script": "dm-lantern"
+      }
+    ],
+    "qh-shop": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-nianzhong",
+                "gift_price"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "layue"
+                },
+                {
+                  "day_at_least": 26
+                }
+              ]
+            }
+          ]
+        },
+        "script": "nj-shop"
+      }
+    ],
+    "qh-zhang": [
+      {
+        "when": {
+          "quest_step": [
+            "q-qh-nianzhong",
+            "gift_sew"
+          ]
+        },
+        "script": "nj-sew"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.zhang"
+              }
+            }
+          ]
+        },
+        "script": "cy-visit-zhang"
+      }
+    ],
+    "qh-zheng": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.zheng"
+              }
+            }
+          ]
+        },
+        "script": "cy-visit-zheng"
+      }
+    ],
+    "qh-wang": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.wang"
+              }
+            }
+          ]
+        },
+        "script": "cy-visit-wang"
+      }
+    ],
+    "qh-li": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.li"
+              }
+            },
+            {
+              "not": {
+                "has_item": "roasted-beans"
+              }
+            }
+          ]
+        },
+        "script": "cy-visit-li"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "visits"
+              ]
+            },
+            {
+              "not": {
+                "flag": "visit.li"
+              }
+            },
+            {
+              "has_item": "roasted-beans"
+            }
+          ]
+        },
+        "script": "cy-visit-li-has"
+      }
+    ],
+    "qh-stall": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "open"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 5
+                }
+              ]
+            }
+          ]
+        },
+        "script": "cy-open"
+      }
+    ],
+    "qh-ferry": [
+      {
+        "when": {
+          "all": [
+            {
+              "quest_step": [
+                "q-qh-chuyi",
+                "boat"
+              ]
+            },
+            {
+              "all": [
+                {
+                  "season": "zhengyue"
+                },
+                {
+                  "day_at_least": 12
+                }
+              ]
+            }
+          ]
+        },
+        "script": "cy-boat"
+      }
+    ]
+  },
+  "autos": [],
+  "targets": [
+    {
+      "when": {
+        "all": [
+          {
+            "quest_step": [
+              "q-qh-chuyi",
+              "visits"
+            ]
+          },
+          {
+            "all": [
+              {
+                "flag": "visit.zheng"
+              },
+              {
+                "flag": "visit.zhang"
+              },
+              {
+                "flag": "visit.wang"
+              },
+              {
+                "flag": "visit.li"
+              }
+            ]
+          }
+        ]
+      },
+      "node": "qh-hut"
+    }
+  ],
+  "quest_hints": []
+}
