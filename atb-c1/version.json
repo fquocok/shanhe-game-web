@@ -1,8 +1,8 @@
 {
   "label": "自動戰棋測試 C1",
-  "built": "2026-12-14 00:16",
+  "built": "2026-12-14 00:35",
   "tz": "Asia/Taipei",
-  "rev": "db92125",
+  "rev": "0f9b798",
   "channel": "public",
   "atb_test": true
 }

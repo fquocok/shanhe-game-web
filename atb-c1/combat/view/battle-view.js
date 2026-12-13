@@ -8,6 +8,8 @@ import { drawFigure } from './figure.js';
 import { SKILL_DEFS } from '../data/content.js';
 import { skillCardView, compareIndicator, FORCE_BANDS } from '../data/cards.js';
 import { resolveLookFor, loadLook } from './look.js';
+// 浮字接力：每人（或畫面上相鄰的人）同時只顯示一個字，前一個淡出消失後下一個才跳出來；水平位置夾在棋盤內不被切掉。
+import { createFloatQueue, floatLook, clampFloatX } from './float-queue.js';
 const SKILL_DEF = new Map(SKILL_DEFS.map((s) => [s.skill_id, s]));
 const TRIGGER_TEXT = { on_battle_start: '開戰時', on_declare: '起手時', on_dodge: '閃身時', on_interrupt: '打斷時', on_release: '落招時', on_hit_landed: '命中時', on_hit_taken: '受擊時', on_ally_down: '同伴倒下時', on_callout: '喊招時' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -98,7 +100,7 @@ function attach(b) {
   $('title').textContent = b.encounterName || '戰鬥';
   $('btnWithdraw').classList.toggle('hidden', !b.allowWithdraw);
   vis = new Map();
-  fx = { cells: [], bursts: [], floats: [], ghosts: [], arcs: [], trails: [] };
+  fx = { cells: [], bursts: [], floats: createFloatQueue(), ghosts: [], arcs: [], trails: [] };
   ui = { mode: 'move', skill: null, aim: null };
   acc = 0; hitstop = 0; shake = 0;
   for (const u of battle.units.values()) {
@@ -265,7 +267,8 @@ function onStrike(e) {
 }
 
 function floatText(text, v, color, size = 1, dur = 0.9) {
-  fx.floats.push({ text, id: v.id, t0: now, dur, color, size });
+  const p = cellCenter(v.vx, v.vy); // 以畫面上的格計算「相鄰」（手機轉直向時左右上下會換）
+  fx.floats.push({ text, id: v.id, gx: p.x / view.cs, gy: p.y / view.cs, dur, color, size }, now);
 }
 
 // ---------- 版面 ----------
@@ -275,7 +278,7 @@ function layout() {
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
-  const SH = Math.max(56, Math.min(74, H * 0.11));
+  const SH = Math.max(64, Math.min(74, H * 0.11)); // 64 起跳：時間軸底下要放兩排招式名
   const availH = H - SH - (W < 600 ? 84 : 66); // 底下留給戰報
   const rotated = W < 600 && W < availH * 0.85;
   const cols = rotated ? ROWS : COLS, rows = rotated ? COLS : ROWS;
@@ -546,7 +549,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt * 30);
   fx.cells = fx.cells.filter((c) => now - c.t0 < c.dur + (c.kind === 'declare' ? 0 : 0));
   fx.bursts = fx.bursts.filter((b) => now - b.t0 < b.dur);
-  fx.floats = fx.floats.filter((f) => now - f.t0 < f.dur);
+  fx.floats.update(now);
   fx.ghosts = fx.ghosts.filter((g) => now - g.t0 < 0.55);
   fx.trails = fx.trails.filter((g) => now - g.t0 < 0.7);
   fx.arcs = fx.arcs.filter((a) => now - a.t0 < a.dur);
@@ -860,15 +863,18 @@ function drawEffects(c) {
 }
 
 function drawFloats(c) {
-  for (const f of fx.floats) {
-    const k = (now - f.t0) / f.dur;
+  // 每組只有一個字在顯示（見 float-queue.js）；字的水平中心夾在棋盤範圍內，邊緣角色（阿禾在最左）的字不會被切掉。
+  const bx0 = Math.max(0, view.ox), bx1 = Math.min(view.W, view.ox + view.cs * view.cols);
+  for (const f of fx.floats.visible()) {
+    const { k, pop, alpha } = floatLook(f, now);
     const v = vis.get(f.id), p = unitPx(v);
-    const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.6 : 1.2 - Math.min(0.2, (k - 0.15) * 0.4);
-    c.save(); c.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+    c.save(); c.globalAlpha = alpha;
     c.font = `900 ${view.cs * 0.5 * f.size * pop}px ${FONT}`; c.textAlign = 'center';
-    const y = p.y - view.cs * 1.0 - k * view.cs * 0.5;
-    c.lineWidth = 6; c.strokeStyle = PAL.ink; c.strokeText(f.text, p.x, y);
-    c.fillStyle = f.color; c.fillText(f.text, p.x, y);
+    const w = c.measureText(f.text).width + 6; // 含描邊
+    const x = clampFloatX(p.x, w, bx0, bx1, 4);
+    const y = Math.max(view.SH + view.cs * 0.4, p.y - view.cs * 1.0 - k * view.cs * 0.5);
+    c.lineWidth = 6; c.strokeStyle = PAL.ink; c.strokeText(f.text, x, y);
+    c.fillStyle = f.color; c.fillText(f.text, x, y);
     c.restore();
   }
 }
@@ -877,14 +883,16 @@ function drawFloats(c) {
 function drawStrip(c) {
   const { W, SH } = view;
   c.fillStyle = 'rgba(42,33,24,.9)'; c.fillRect(0, 0, W, SH);
-  const padL = 34, padR = 16, span = 60, y0 = SH * 0.52;
+  const padL = 34, padR = 16, span = 60;
+  const list = battle.timeline.upcoming().filter((it) => { const u = battle.units.get(it.actor); return u && u.alive; });
+  const r = Math.min(13, SH * 0.2, (W - padL - padR) / (list.length * 2.1 + 1));
+  const y0 = Math.max(r + 12, Math.min(SH * 0.5, SH - 26 - r)); // 軸線上移，讓出底下兩排招式名
+  const labelRight = [-1e9, -1e9]; // 兩排招式名各自已用到哪裡（擠在一起時錯開到第二排，不互相蓋住）
   const X = (eta) => padL + Math.min(1, Math.max(0, eta) / span) * (W - padL - padR);
   c.strokeStyle = 'rgba(241,230,205,.25)'; c.lineWidth = 1;
   c.beginPath(); c.moveTo(padL, y0); c.lineTo(W - padR, y0); c.stroke();
   for (let t = 0; t <= span; t += 10) { c.beginPath(); c.moveTo(X(t), y0 - 4); c.lineTo(X(t), y0 + 4); c.stroke(); }
   c.fillStyle = PAL.gold; c.font = `700 11px ${FONT}`; c.textAlign = 'center'; c.fillText('現在', 17, y0 + 4);
-  const list = battle.timeline.upcoming().filter((it) => { const u = battle.units.get(it.actor); return u && u.alive; });
-  const r = Math.min(15, SH * 0.27, (W - padL - padR) / (list.length * 2.1 + 1));
   const gap = Math.min(r * 2.15, (W - padL - padR) / Math.max(1, list.length));
   let prevX = padL - gap;
   for (const it of list) { // 依時間排序；太擠時往右推開，順序比精確位置重要
@@ -899,7 +907,10 @@ function drawStrip(c) {
       c.fillStyle = PAL.red; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
       c.beginPath(); c.moveTo(x, y - r - 4); c.lineTo(x + r * 1.0, y); c.lineTo(x, y + r + 4); c.lineTo(x - r * 1.0, y); c.closePath(); c.fill(); c.stroke();
       c.fillStyle = '#fff'; c.font = `700 ${Math.max(10, r * 0.8)}px ${FONT}`; c.fillText(u.short, x, y + 4);
-      c.fillStyle = '#ffd9cf'; c.font = `700 10px ${FONT}`; c.fillText(sk.name, x, SH - 3);
+      c.fillStyle = '#ffd9cf'; c.font = `700 10px ${FONT}`;
+      const lw = c.measureText(sk.name).width, lx = Math.min(W - 2 - lw / 2, Math.max(2 + lw / 2, x));
+      const row = lx - lw / 2 >= labelRight[0] + 3 ? 0 : lx - lw / 2 >= labelRight[1] + 3 ? 1 : -1;
+      if (row >= 0) { labelRight[row] = lx + lw / 2; c.fillText(sk.name, lx, SH - 3 - row * 11); }
       void prog;
     } else {
       const ready = it.eta === 0;

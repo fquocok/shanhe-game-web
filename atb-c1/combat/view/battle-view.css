@@ -86,3 +86,13 @@
 .atb-root #atb-tip small{display:block;color:var(--ink2)}.atb-root #atb-tip p{margin:4px 0 0}
 .atb-root #atb-log .talent{color:#7a4a1e;font-weight:700}
 @media (max-width:420px){.atb-root .mini{min-height:44px;min-width:44px}.atb-root .skill{min-width:108px}.atb-root #atb-top{flex-wrap:wrap;row-gap:4px}.atb-root #atb-top .title{flex:1 0 100%;overflow:hidden;text-overflow:ellipsis}.atb-root #atb-top .grow{display:none}}
+
+/* 2026-12-14 手機版面修整：上方按鈕字不被切（按鈕不准縮到比字窄）、五人隊伍列一排放得下（≥44px 點擊高度不變） */
+.atb-root .mini{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;line-height:1.15}
+@media (max-width:420px){
+  .atb-root #atb-top{justify-content:flex-start}
+  .atb-root #atb-top .mini{flex:1 1 auto;min-width:max-content;font-size:12px;padding:4px 8px;letter-spacing:0}
+  .atb-root #atb-party{gap:3px;padding:4px 0;overflow-x:auto}
+  .atb-root #atb-party .chip{flex:1 1 0;min-width:50px;padding:2px 2px;font-size:12px;white-space:nowrap}
+  .atb-root #atb-party .chip .badge{font-size:11px}
+}
